@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PrithviNet – Smart Environmental Monitoring Platform</title>
+  <meta name="description" content="PrithviNet is India's advanced environmental monitoring and compliance platform tracking Air, Water, and Noise pollution for industries and citizens."/>
+  <link rel="stylesheet" href="/PRITHVINET/assets/css/custom.css"/>
+  <style>
+    :root { --nav-h: 70px; }
+    body { background: #0D1B2A; color: #E8F0FE; overflow-x: hidden; }
+    
+    /* Landing Navbar */
+    .land-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      height: var(--nav-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%;
+      background: rgba(13,27,42,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      transition: all 0.3s ease;
+    }
+    .land-nav.scrolled { background: rgba(13,27,42,0.98); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .land-logo { display: flex; align-items: center; gap: 12px; }
+    .land-logo .logo-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg,#00897B,#4DB6AC); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; color: #fff; }
+    .land-logo h1 { font-size: 1.3rem; font-weight: 700; color: #fff; margin: 0; line-height: 1; }
+    .land-logo span { font-size: 0.65rem; color: #4DB6AC; display: block; letter-spacing: 0.08em; }
+    .land-nav-links { display: flex; gap: 32px; align-items: center; }
+    .land-nav-links a { font-size: 0.88rem; font-weight: 500; color: rgba(255,255,255,0.7); transition: color 0.3s; }
+    .land-nav-links a:hover { color: #4DB6AC; }
+    .land-nav-actions { display: flex; gap: 12px; align-items: center; }
+    @media (max-width: 768px) { .land-nav-links { display: none; } }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 5% 80px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(0,137,123,0.3) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 80%, rgba(21,101,192,0.2) 0%, transparent 50%),
+                  linear-gradient(180deg, #0D1B2A 0%, #071526 100%);
+    }
+    .hero-particles { position: absolute; inset: 0; overflow: hidden; }
+    .particle {
+      position: absolute; border-radius: 50%; opacity: 0.15;
+      animation: float linear infinite;
+    }
+    @keyframes float {
+      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.15; }
+      90% { opacity: 0.15; }
+      100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+    }
+    .hero-content { position: relative; z-index: 2; max-width: 900px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(0,137,123,0.15); border: 1px solid rgba(0,137,123,0.3);
+      color: #4DB6AC; padding: 6px 16px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .hero-eyebrow span { width: 8px; height: 8px; background: #00897B; border-radius: 50%; animation: pulse-green 2s infinite; }
+    @keyframes pulse-green { 0%,100%{box-shadow:0 0 0 0 rgba(0,137,123,0.6)} 70%{box-shadow:0 0 0 8px transparent} }
+    .hero h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.1; margin-bottom: 24px; }
+    .hero h1 span { background: linear-gradient(135deg, #00897B, #4DB6AC, #1565C0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero p { font-size: clamp(1rem, 2vw, 1.2rem); color: rgba(255,255,255,0.65); max-width: 650px; margin: 0 auto 40px; line-height: 1.8; }
+    .hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 60px; }
+    .hero-stats { display: flex; gap: 48px; justify-content: center; flex-wrap: wrap; }
+    .hero-stat { text-align: center; }
+    .hero-stat strong { display: block; font-size: 2rem; font-weight: 800; color: #4DB6AC; font-family: 'Poppins',sans-serif; }
+    .hero-stat span { font-size: 0.78rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* Live AQI Strip */
+    .aqi-strip {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px 24px;
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+      margin: 0 5%;
+      scrollbar-width: none;
+    }
+    .aqi-strip::-webkit-scrollbar { display: none; }
+    .aqi-city { flex-shrink: 0; text-align: center; padding: 0 16px; border-right: 1px solid rgba(255,255,255,0.06); }
+    .aqi-city:last-child { border-right: none; }
+    .aqi-city-name { font-size: 0.7rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+    .aqi-city-value { font-size: 1.4rem; font-weight: 800; font-family: 'Poppins',sans-serif; }
+    .aqi-city-label { font-size: 0.68rem; margin-top: 2px; }
+
+    /* Sections */
+    section { padding: 90px 5%; }
+    .section-label { text-align: center; color: #4DB6AC; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
+    .section-title { text-align: center; font-size: clamp(1.8rem, 3.5vw, 2.8rem); margin-bottom: 16px; }
+    .section-sub { text-align: center; color: rgba(255,255,255,0.55); max-width: 600px; margin: 0 auto 56px; font-size: 1rem; line-height: 1.8; }
+    
+    /* Features Grid */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+    .feature-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 18px;
+      padding: 28px;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+    .feature-card:hover { background: rgba(0,137,123,0.1); border-color: rgba(0,137,123,0.3); transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,137,123,0.15); }
+    .feature-icon { font-size: 2.2rem; margin-bottom: 16px; }
+    .feature-card h3 { font-size: 1.1rem; margin-bottom: 10px; color: #fff; }
+    .feature-card p { font-size: 0.88rem; color: rgba(255,255,255,0.55); line-height: 1.7; }
+
+    /* Benefits */
+    .benefits-section { background: rgba(0,137,123,0.06); border-radius: 24px; margin: 0 2%; }
+    .benefits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+    .benefit-item { text-align: center; }
+    .benefit-icon { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 16px; }
+    .benefit-item h4 { font-size: 1rem; margin-bottom: 6px; }
+    .benefit-item p { font-size: 0.82rem; color: rgba(255,255,255,0.5); }
+
+    /* Roles Section */
+    .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+    .role-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    .role-card:hover { border-color: rgba(0,137,123,0.4); background: rgba(0,137,123,0.1); }
+    .role-icon { font-size: 2rem; margin-bottom: 10px; }
+    .role-card h4 { font-size: 0.92rem; font-weight: 600; margin-bottom: 6px; }
+    .role-card p { font-size: 0.75rem; color: rgba(255,255,255,0.45); }
+
+    /* CTA Section */
+    .cta-section {
+      text-align: center;
+      background: linear-gradient(135deg, rgba(0,137,123,0.2), rgba(21,101,192,0.2));
+      border: 1px solid rgba(0,137,123,0.2);
+      border-radius: 24px;
+      padding: 80px 40px;
+      margin: 0 2%;
+    }
+
+    /* Footer */
+    footer {
+      background: rgba(0,0,0,0.3);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 40px 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    footer p { font-size: 0.82rem; color: rgba(255,255,255,0.35); }
+    footer .footer-links { display: flex; gap: 24px; }
+    footer a { font-size: 0.82rem; color: rgba(255,255,255,0.4); }
+    footer a:hover { color: #4DB6AC; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="land-nav" id="land-nav">
+    <div class="land-logo">
+      <div class="logo-icon">🌿</div>
+      <div><h1>PrithviNet</h1><span>Environmental Monitoring</span></div>
+    </div>
+    <div class="land-nav-links">
+      <a href="#features">Features</a>
+      <a href="#benefits">Benefits</a>
+      <a href="#roles">Roles</a>
+      <a href="/PRITHVINET/citizen.html">Citizen Portal</a>
+    </div>
+    <div class="land-nav-actions">
+      <a href="/PRITHVINET/login.html" class="btn btn-outline btn-sm">Login</a>
+      <a href="/PRITHVINET/signup.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-particles" id="particles"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow"><span></span>Live Environmental Monitoring</div>
+      <h1>Monitor. Protect.<br/><span>PrithviNet.</span></h1>
+      <p>The world's most comprehensive environmental monitoring and compliance platform. Track <strong style="color:#4DB6AC">Air</strong>, <strong style="color:#1565C0">Water</strong>, and <strong style="color:#FF8F00">Noise</strong> pollution globally in real-time with AI-powered insights — for industries, regulators, and citizens.</p>
+      <div class="hero-cta">
+        <a href="/PRITHVINET/signup.html" class="btn btn-primary btn-lg">🚀 Get Started Free</a>
+        <a href="/PRITHVINET/citizen.html" class="btn btn-outline btn-lg">🌱 Citizen Portal</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong id="stat-stations">1296+</strong><span>Monitoring Stations</span></div>
+        <div class="hero-stat"><strong id="stat-industries">8+</strong><span>Industries Tracked</span></div>
+        <div class="hero-stat"><strong id="stat-readings">10K+</strong><span>Daily Readings</span></div>
+        <div class="hero-stat"><strong id="stat-regions">180+</strong><span>Countries Covered</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live AQI Strip -->
+  <div style="text-align:center;margin-bottom:8px;font-size:0.72rem;color:rgba(255,255,255,0.35)">🌍 Live Global AQI · <span id="aqi-strip-loc">Loading your location...</span></div>
+  <div class="aqi-strip" id="aqi-strip">
+    <div class="aqi-city" style="opacity:0.6"><div class="aqi-city-name">Loading...</div><div class="aqi-city-value">—</div><div class="aqi-city-label">Live AQI</div></div>
+  </div>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="section-label">Platform Features</div>
+    <h2 class="section-title">Everything You Need for<br/>Environmental Compliance</h2>
+    <p class="section-sub">From real-time monitoring to AI-powered analytics — PrithviNet covers the entire environmental compliance lifecycle.</p>
+    <div class="features-grid">
+      <div class="feature-card fade-in"><div class="feature-icon">🌡️</div><h3>Real-Time Monitoring</h3><p>Continuous data collection from air, water, and noise monitoring stations across regions with instant threshold alerts.</p></div>
+      <div class="feature-card fade-in fade-in-1"><div class="feature-icon">🗺️</div><h3>Geo-Spatial Maps</h3><p>Interactive pollution heatmaps with Leaflet.js showing real-time pollution levels, industry markers, and regional hotspots.</p></div>
+      <div class="feature-card fade-in fade-in-2"><div class="feature-icon">🏭</div><h3>Industry Compliance</h3><p>Track compliance status for all registered industries, automate violation detection, and manage enforcement workflows.</p></div>
+      <div class="feature-card fade-in fade-in-3"><div class="feature-icon">📈</div><h3>Advanced Analytics</h3><p>Monthly and yearly trend analysis, regional comparisons, and exportable reports in PDF and CSV formats.</p></div>
+      <div class="feature-card fade-in fade-in-4"><div class="feature-icon">🔮</div><h3>AI Forecasting</h3><p>Predict pollution levels for the next 24, 48, and 72 hours using linear regression on historical monitoring data.</p></div>
+      <div class="feature-card fade-in"><div class="feature-icon">🤖</div><h3>AI Assistant</h3><p>Ask environmental queries in plain language. Get compliance advice, risk analysis, and emission reduction suggestions instantly.</p></div>
+      <div class="feature-card fade-in fade-in-1"><div class="feature-icon">🔔</div><h3>Smart Alerts</h3><p>Automatic alerts when pollution exceeds limits, with escalation workflows and a full notification management system.</p></div>
+      <div class="feature-card fade-in fade-in-2"><div class="feature-icon">👥</div><h3>Citizen Portal</h3><p>Public transparency dashboard showing live pollution data, health advisories, and environmental alerts for every citizen.</p></div>
+      <div class="feature-card fade-in fade-in-3"><div class="feature-icon">🔐</div><h3>Role-Based Access</h3><p>Secure, granular access control with 5 distinct roles ensuring data security and appropriate permissions at every level.</p></div>
+    </div>
+  </section>
+
+  <!-- Benefits -->
+  <section id="benefits" class="benefits-section">
+    <div class="section-label">Why PrithviNet</div>
+    <h2 class="section-title">Protecting the Environment,<br/>Empowering Decision Makers</h2>
+    <p class="section-sub">Built for India's regulatory framework and environmental needs.</p>
+    <div class="benefits-grid">
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(0,137,123,0.2)">⚡</div><h4>Real-Time Data</h4><p>Instant visibility into pollution levels with no data lag</p></div>
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(21,101,192,0.2)">📋</div><h4>CPCB Compliance</h4><p>Aligned with Indian environmental regulations and standards</p></div>
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(255,143,0,0.2)">📱</div><h4>Mobile First</h4><p>Fully responsive — works perfectly on any device</p></div>
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(46,125,50,0.2)">🌱</div><h4>Public Transparency</h4><p>Citizen portal builds public trust and awareness</p></div>
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(106,27,154,0.2)">🤖</div><h4>AI-Powered</h4><p>Smart forecasting and advisory using machine learning</p></div>
+      <div class="benefit-item"><div class="benefit-icon" style="background:rgba(211,47,47,0.2)">🔔</div><h4>Proactive Alerts</h4><p>Never miss a critical pollution event with smart notifications</p></div>
+    </div>
+  </section>
+
+  <!-- Roles -->
+  <section id="roles">
+    <div class="section-label">User Roles</div>
+    <h2 class="section-title">Built for Every Stakeholder</h2>
+    <p class="section-sub">Five distinct roles with tailored dashboards and appropriate access levels.</p>
+    <div class="roles-grid">
+      <div class="role-card"><div class="role-icon">👑</div><h4>Super Admin</h4><p>Full system access, user management, all data and configurations</p></div>
+      <div class="role-card"><div class="role-icon">🏛️</div><h4>Regional Officer</h4><p>Regional compliance oversight, reports and analytics</p></div>
+      <div class="role-card"><div class="role-icon">🔬</div><h4>Monitoring Team</h4><p>Data submission, station management, alert handling</p></div>
+      <div class="role-card"><div class="role-icon">🏭</div><h4>Industry User</h4><p>Compliance reports submission, own industry dashboard</p></div>
+      <div class="role-card"><div class="role-icon">🌱</div><h4>Citizen</h4><p>Public pollution dashboard, health advisories, live map</p></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta-section" style="margin: 0 5%; padding: 80px 40px;">
+    <div class="section-label">Get Started Today</div>
+    <h2 class="section-title" style="margin-bottom: 16px;">Join PrithviNet's Environmental Mission</h2>
+    <p style="color:rgba(255,255,255,0.6); max-width:500px; margin: 0 auto 36px; font-size:1rem; line-height:1.8;">Start monitoring, protecting, and reporting. Together, we can build a cleaner India.</p>
+    <div class="hero-cta">
+      <a href="/PRITHVINET/signup.html" class="btn btn-primary btn-lg">Create Your Account</a>
+      <a href="/PRITHVINET/login.html" class="btn btn-outline btn-lg">Login to Portal</a>
+    </div>
+  </div>
+
+  <div style="height: 80px;"></div>
+
+  <!-- Footer -->
+  <footer>
+    <div>
+      <div class="land-logo" style="margin-bottom: 8px;">
+        <div class="logo-icon" style="width:32px;height:32px;font-size:1rem">🌿</div>
+        <h1 style="font-size:1.1rem;margin:0">PrithviNet</h1>
+      </div>
+      <p>© 2026 PrithviNet. Government Environmental Monitoring Platform.</p>
+    </div>
+    <div class="footer-links">
+      <a href="/PRITHVINET/citizen.html">Citizen Portal</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Contact</a>
+      <a href="#">CPCB Standards</a>
+    </div>
+  </footer>
+
+  <script src="/PRITHVINET/assets/js/app.js"></script>
+  <script src="/PRITHVINET/assets/js/livedata.js"></script>
+  <script>
+    // Navbar scroll effect
+    window.addEventListener('scroll', () => {
+      document.getElementById('land-nav').classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    // Particle background
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 25; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = Math.random() * 8 + 4;
+      const colors = ['#00897B','#4DB6AC','#1565C0','#FF8F00'];
+      p.style.cssText = `
+        width:${size}px; height:${size}px;
+        left:${Math.random()*100}%;
+        animation-duration:${Math.random()*20+15}s;
+        animation-delay:${Math.random()*10}s;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+      `;
+      container.appendChild(p);
+    }
+
+    // Animate stats
+    setTimeout(() => {
+      animateCounter(document.getElementById('stat-stations'), 1296, 1800, '', '+');
+      animateCounter(document.getElementById('stat-industries'), 180, 1500, '', '+');
+      animateCounter(document.getElementById('stat-readings'), 10000, 2000, '', '+');
+      animateCounter(document.getElementById('stat-regions'), 180, 1500, '', '+');
+    }, 500);
+
+    // Load live global AQI strip
+    const STRIP_CITIES = [
+      { name:'📍 My Area', useLocation: true },
+      { name:'Delhi', lat:28.6139, lng:77.2090 },
+      { name:'Mumbai', lat:19.0760, lng:72.8777 },
+      { name:'Beijing', lat:39.9042, lng:116.4074 },
+      { name:'London', lat:51.5074, lng:-0.1278 },
+      { name:'New York', lat:40.7128, lng:-74.0060 },
+      { name:'Lahore', lat:31.5204, lng:74.3587 },
+      { name:'Bangkok', lat:13.7563, lng:100.5018 },
+      { name:'Cairo', lat:30.0444, lng:31.2357 },
+      { name:'Kolkata', lat:22.5726, lng:88.3639 },
+      { name:'Jakarta', lat:-6.2088, lng:106.8456 },
+      { name:'Paris', lat:48.8566, lng:2.3522 },
+    ];
+
+    async function loadAQIStrip() {
+      try {
+        const loc = await LiveLocation.get();
+        document.getElementById('aqi-strip-loc').textContent = `${loc.city}, ${loc.country}`;
+        STRIP_CITIES[0] = { name: `📍 ${loc.city}`, lat: loc.lat, lng: loc.lng };
+      } catch(e) {
+        STRIP_CITIES.shift(); // remove location entry if no access
+      }
+
+      const strip = document.getElementById('aqi-strip');
+      strip.innerHTML = '';
+
+      // Load in parallel batches of 4
+      for (let i = 0; i < STRIP_CITIES.length; i += 4) {
+        const batch = STRIP_CITIES.slice(i, i + 4);
+        await Promise.all(batch.map(async (c) => {
+          const data = await WAQI.getFeedByGeo(c.lat, c.lng);
+          const aqi = data?.aqi ?? '—';
+          const lvl = WAQI.aqiLevel(typeof aqi === 'number' ? aqi : null);
+          const el = document.createElement('div');
+          el.className = 'aqi-city';
+          el.innerHTML = `<div class="aqi-city-name">${c.name}</div><div class="aqi-city-value" style="color:${lvl.color}">${aqi}</div><div class="aqi-city-label" style="color:${lvl.color}">${lvl.emoji} ${lvl.label}</div>`;
+          strip.appendChild(el);
+        }));
+      }
+    }
+    loadAQIStrip();
+
+    Theme.init();
+  </script>
+</body>
+</html>

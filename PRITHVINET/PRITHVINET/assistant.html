@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Assistant – PrithviNet</title>
+  <link rel="stylesheet" href="/PRITHVINET/assets/css/custom.css"/>
+  <style>
+    .chat-wrapper { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    @media (max-width: 800px) { .chat-wrapper { grid-template-columns: 1fr; } .chat-sidebar { display: none; } }
+    .quick-prompt { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.83rem; cursor: pointer; transition: var(--transition); }
+    .quick-prompt:hover { background: rgba(0,137,123,0.1); border-color: var(--primary); color: var(--primary); }
+    .typing-indicator span { display: inline-block; width: 8px; height: 8px; background: var(--text-muted); border-radius: 50%; margin: 0 2px; animation: typing 1.4s infinite; }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-8px)} }
+    .chat-container { height: calc(100vh - 320px); min-height: 380px; }
+    .capabilities-list { list-style: none; padding: 0; }
+    .capabilities-list li { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; display: flex; gap: 10px; }
+    .capabilities-list li:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="app-root">
+    <div class="main-content" id="main-content">
+      <div class="page-content">
+        <div class="page-header fade-in">
+          <div><h1>🤖 AI Compliance Assistant</h1><p>Ask environmental questions and get expert recommendations</p></div>
+          <button class="btn btn-secondary btn-sm" onclick="clearChat()">🗑 Clear Chat</button>
+        </div>
+
+        <div class="chat-wrapper fade-in">
+          <!-- Sidebar -->
+          <div class="chat-sidebar">
+            <div class="card p-3 mb-3">
+              <div class="chart-title mb-3">💬 Quick Questions</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">What are safe AQI limits?</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">How to reduce SO2 emissions?</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">Industry compliance requirements</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">Risk analysis for Delhi AQI</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">72-hour pollution forecast</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">Water quality standards in India</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">Noise pollution health effects</div>
+                <div class="quick-prompt" onclick="sendQuick(this.textContent)">CPCB penalties for violations</div>
+              </div>
+            </div>
+            <div class="card p-3">
+              <div class="chart-title mb-2">🎓 Capabilities</div>
+              <ul class="capabilities-list">
+                <li>💨 <span>Air quality analysis & AQI</span></li>
+                <li>💧 <span>Water pollution standards</span></li>
+                <li>🔊 <span>Noise level regulations</span></li>
+                <li>⚖️ <span>Compliance & legal advice</span></li>
+                <li>🌱 <span>Emission reduction strategies</span></li>
+                <li>⚠️ <span>Health impact assessment</span></li>
+                <li>🔮 <span>Forecast interpretation</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Chat Area -->
+          <div class="card" style="display:flex;flex-direction:column;overflow:hidden">
+            <!-- Chat Header -->
+            <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px">
+              <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#00897B,#1565C0);display:flex;align-items:center;justify-content:center;font-size:1.4rem">🤖</div>
+              <div>
+                <div style="font-weight:700;font-size:1rem">PrithviNet AI</div>
+                <div style="font-size:0.75rem;color:var(--success);display:flex;align-items:center;gap:6px">
+                  <span style="width:7px;height:7px;background:var(--success);border-radius:50%"></span>Online · Environmental Expert
+                </div>
+              </div>
+            </div>
+            
+            <!-- Messages -->
+            <div class="chat-messages" id="chat-messages">
+              <div class="chat-message bot">
+                <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#00897B,#1565C0);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">🤖</div>
+                <div class="chat-bubble">
+                  <strong>Hello! I'm PrithviNet AI 🌿</strong><br/><br/>
+                  I'm your environmental compliance expert. I can help you with:<br/>
+                  • Air quality analysis and AQI interpretation<br/>
+                  • Water and noise pollution standards<br/>
+                  • Industry compliance requirements<br/>
+                  • Emission reduction strategies<br/>
+                  • Risk analysis and health impact assessment<br/><br/>
+                  Type your question below or use the quick prompts on the left!
+                </div>
+              </div>
+            </div>
+            
+            <!-- Input -->
+            <div class="chat-input-container">
+              <input class="form-control chat-input" id="chat-input" placeholder="Ask about AQI, water quality, compliance standards..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"/>
+              <button class="btn btn-primary" onclick="sendMessage()" id="send-btn" style="flex-shrink:0">Send ➤</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-3 mt-3 fade-in">
+          <div class="card p-3 text-center">
+            <div style="font-size:2rem;margin-bottom:8px">🌍</div>
+            <div style="font-size:1.4rem;font-weight:800;color:var(--primary)">EPA 1986</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">Environment Protection Act</div>
+          </div>
+          <div class="card p-3 text-center">
+            <div style="font-size:2rem;margin-bottom:8px">📋</div>
+            <div style="font-size:1.4rem;font-weight:800;color:var(--primary)">CPCB</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">Central Pollution Control Board</div>
+          </div>
+          <div class="card p-3 text-center">
+            <div style="font-size:2rem;margin-bottom:8px">🏆</div>
+            <div style="font-size:1.4rem;font-weight:800;color:var(--primary)">NAAQS</div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">National Ambient Air Quality Standards</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/PRITHVINET/assets/js/app.js"></script>
+<script>
+initApp('AI Assistant');
+const user = Auth.getUser();
+const sessionId = 'sess_' + Math.random().toString(36).substr(2,9);
+
+function addMessage(text, type='bot') {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `chat-message ${type}`;
+  const avatar = type==='user'
+    ? `<div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#00897B,#FF8F00);display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:700;color:#fff;flex-shrink:0">${(user?.name||'U')[0].toUpperCase()}</div>`
+    : `<div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#00897B,#1565C0);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">🤖</div>`;
+  
+  const formattedText = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br/>');
+  div.innerHTML = `${type==='user'?'':avatar}<div class="chat-bubble">${formattedText}</div>${type==='user'?avatar:''}`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'chat-message bot';
+  div.innerHTML = `<div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#00897B,#1565C0);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">🤖</div>
+    <div class="chat-bubble"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typing-indicator')?.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  input.value = '';
+  addMessage(text, 'user');
+  addTyping();
+  document.getElementById('send-btn').disabled = true;
+  
+  const res = await API.post('/assistant/assistant.php', { message: text, session_id: sessionId, user_id: user?.id });
+  removeTyping();
+  document.getElementById('send-btn').disabled = false;
+  
+  if (res.ok && res.data.response) {
+    addMessage(res.data.response, 'bot');
+  } else {
+    addMessage('I apologize, I encountered an error. Please try again.', 'bot');
+  }
+}
+
+function sendQuick(text) {
+  document.getElementById('chat-input').value = text;
+  sendMessage();
+}
+
+function clearChat() {
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML = '';
+  addMessage('Chat cleared! How can I help you with environmental monitoring?', 'bot');
+}
+</script>
+</body>
+</html>

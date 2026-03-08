@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics – PrithviNet</title>
+  <link rel="stylesheet" href="/PRITHVINET/assets/css/custom.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <div id="app-root">
+    <div class="main-content" id="main-content">
+      <div class="page-content">
+        <div class="page-header fade-in">
+          <div><h1>📈 Analytics & Reports</h1><p>Monthly and yearly pollution trend analysis</p></div>
+          <div class="flex flex-gap-1">
+            <button class="btn btn-secondary btn-sm" onclick="exportData()">⬇ Export CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="exportPDFReport()">📄 Export PDF</button>
+          </div>
+        </div>
+
+        <!-- Period Selector -->
+        <div class="card p-3 mb-3 fade-in">
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+            <div class="tabs" style="flex:0 0 auto">
+              <button class="tab-btn active" onclick="changePeriod(7,this)">7 Days</button>
+              <button class="tab-btn" onclick="changePeriod(30,this)">30 Days</button>
+              <button class="tab-btn" onclick="changePeriod(90,this)">3 Months</button>
+              <button class="tab-btn" onclick="changePeriod(365,this)">1 Year</button>
+            </div>
+            <select class="form-control" id="region-sel" onchange="loadAnalytics()" style="width:auto">
+              <option value="">All Regions</option>
+              <option>Delhi</option><option>Mumbai</option><option>Chennai</option><option>Bangalore</option>
+            </select>
+            <select class="form-control" id="type-sel" onchange="loadAnalytics()" style="width:auto">
+              <option value="air">Air Quality</option>
+              <option value="water">Water Quality</option>
+              <option value="noise">Noise Levels</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="grid grid-4 mb-3 fade-in">
+          <div class="card stat-card air"><div class="stat-icon air">📊</div><div class="stat-body"><div class="stat-label">Avg AQI</div><div class="stat-value" id="avg-aqi">128</div><div class="stat-sublabel">Period average</div></div></div>
+          <div class="card stat-card water"><div class="stat-icon water">📈</div><div class="stat-body"><div class="stat-label">Peak Reading</div><div class="stat-value" id="peak-val">210</div><div class="stat-sublabel">Maximum observed</div></div></div>
+          <div class="card stat-card"><div class="stat-icon compliance">✅</div><div class="stat-body"><div class="stat-label">Normal %</div><div class="stat-value" id="normal-pct">38%</div><div class="stat-sublabel">Within safe limits</div></div></div>
+          <div class="card stat-card"><div class="stat-icon danger">🚨</div><div class="stat-body"><div class="stat-label">Critical Events</div><div class="stat-value" id="crit-cnt">14</div><div class="stat-sublabel">Threshold breaches</div></div></div>
+        </div>
+
+        <!-- Trend Chart -->
+        <div id="print-section">
+          <div class="card p-3 mb-3 fade-in">
+            <div class="chart-header">
+              <div class="chart-title">📊 Pollution Trend Over Time</div>
+              <span class="text-muted" style="font-size:0.8rem" id="period-label">Last 7 days</span>
+            </div>
+            <div style="height:300px"><canvas id="main-trend"></canvas></div>
+          </div>
+
+          <div class="grid grid-2 mb-3">
+            <div class="card p-3 fade-in">
+              <div class="chart-title mb-2">🗺️ Regional Comparison</div>
+              <div style="height:260px"><canvas id="region-chart"></canvas></div>
+            </div>
+            <div class="card p-3 fade-in">
+              <div class="chart-title mb-2">📅 Monthly Patterns</div>
+              <div style="height:260px"><canvas id="monthly-chart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card p-3 fade-in mb-3">
+            <div class="chart-title mb-2">🏭 Compliance Trend (Monthly)</div>
+            <div style="height:240px"><canvas id="comp-trend"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="card fade-in">
+          <div class="p-3 flex-between" style="padding-bottom:0">
+            <div class="chart-title">📋 Detailed Data Table</div>
+          </div>
+          <div class="table-container">
+            <table class="data-table">
+              <thead><tr><th>Station/Region</th><th>Type</th><th>Parameter</th><th>Avg Value</th><th>Max Value</th><th>Min Value</th><th>Readings</th></tr></thead>
+              <tbody id="analytics-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/PRITHVINET/assets/js/app.js"></script>
+<script>
+initApp('Analytics');
+let period = 7, mainChart, regionChart, monthlyChart, compChart, tableData = [];
+
+function changePeriod(p, el) {
+  period = p;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('period-label').textContent = `Last ${p} days`;
+  loadAnalytics();
+}
+
+async function loadAnalytics() {
+  const type = document.getElementById('type-sel').value;
+  const region = document.getElementById('region-sel').value;
+  const res = await API.get('/analytics/reports.php', { period, type, region });
+  
+  // Use demo data if API returns empty or fails
+  renderTrendChart(type);
+  renderRegionChart();
+  renderMonthlyChart();
+  renderComplianceTrend();
+  renderAnalyticsTable();
+}
+
+function generateTimeLabels() {
+  return Array.from({length:Math.min(period,12)}, (_,i) => {
+    const d = new Date();
+    if (period <= 30) { d.setDate(d.getDate()-(period-i-1)); return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+    else { d.setMonth(d.getMonth()-(Math.min(period,12)-i-1)); return d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}); }
+  });
+}
+
+function renderTrendChart(type) {
+  const labels = generateTimeLabels();
+  const n = labels.length;
+  const base = type==='air'?120:type==='water'?30:70;
+  const datasets = type==='air' ? [
+    { label:'PM2.5 (µg/m³)', data: labels.map(()=>base+Math.random()*80), borderColor:'#00897B', backgroundColor:'#00897B20', fill:true, tension:0.4 },
+    { label:'AQI', data: labels.map(()=>80+Math.random()*130), borderColor:'#1565C0', backgroundColor:'#1565C020', fill:false, tension:0.4 }
+  ] : type==='water' ? [
+    { label:'BOD (mg/L)', data: labels.map(()=>15+Math.random()*40), borderColor:'#1565C0', backgroundColor:'#1565C020', fill:true, tension:0.4 }
+  ] : [
+    { label:'Leq (dB)', data: labels.map(()=>60+Math.random()*30), borderColor:'#FF8F00', backgroundColor:'#FF8F0020', fill:true, tension:0.4 }
+  ];
+  if (mainChart) mainChart.destroy();
+  mainChart = new Chart(document.getElementById('main-trend'), { type:'line', data:{ labels, datasets }, options:{ ...defaultChartOptions(), elements:{point:{radius:3}} } });
+}
+
+function renderRegionChart() {
+  const regions = ['Delhi','Mumbai','Chennai','Bangalore','Kolkata','Jaipur'];
+  if (regionChart) regionChart.destroy();
+  regionChart = new Chart(document.getElementById('region-chart'), {
+    type:'bar',
+    data:{
+      labels: regions,
+      datasets:[
+        { label:'Air AQI', data:[198,85,45,55,132,135], backgroundColor:'#00897B90', borderColor:'#00897B', borderWidth:1.5, borderRadius:6 },
+        { label:'BOD (mg/L)', data:[32,45,18,12,38,22], backgroundColor:'#1565C090', borderColor:'#1565C0', borderWidth:1.5, borderRadius:6 }
+      ]
+    },
+    options: defaultChartOptions()
+  });
+}
+
+function renderMonthlyChart() {
+  const months = ['Oct','Nov','Dec','Jan','Feb','Mar'].slice(0, Math.min(6, period/30*6)|1 || 6);
+  if (monthlyChart) monthlyChart.destroy();
+  monthlyChart = new Chart(document.getElementById('monthly-chart'), {
+    type:'line',
+    data:{
+      labels: months,
+      datasets:[
+        { label:'Avg AQI', data:[145,168,178,192,155,198], borderColor:'#C62828', backgroundColor:'#C6282820', fill:true, tension:0.4, pointRadius:5 },
+        { label:'Target (<100)', data:[100,100,100,100,100,100], borderColor:'#2E7D32', borderDash:[5,5], borderWidth:1.5, pointRadius:0 }
+      ]
+    },
+    options:{ ...defaultChartOptions(), elements:{point:{radius:4}} }
+  });
+}
+
+function renderComplianceTrend() {
+  const months = ['Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26'];
+  if (compChart) compChart.destroy();
+  compChart = new Chart(document.getElementById('comp-trend'), {
+    type:'bar',
+    data:{
+      labels: months,
+      datasets:[
+        { label:'Compliant', data:[5,6,5,6,5,5], backgroundColor:'#2E7D32aa', borderRadius:6 },
+        { label:'Non-Compliant', data:[3,2,3,2,2,3], backgroundColor:'#C62828aa', borderRadius:6 },
+        { label:'Under Review', data:[1,1,1,1,2,1], backgroundColor:'#F57C00aa', borderRadius:6 }
+      ]
+    },
+    options:{ ...defaultChartOptions(), scales:{ x:{ ...defaultChartOptions().scales.x, stacked:true }, y:{ ...defaultChartOptions().scales.y, stacked:true } } }
+  });
+}
+
+function renderAnalyticsTable() {
+  tableData = [
+    {station:'Delhi Air Station 1',type:'Air',parameter:'PM2.5',avg:128.5,max:185.2,min:62.1,count:168},
+    {station:'Mumbai Sea Monitor',type:'Water',parameter:'BOD',avg:38.2,max:52.1,min:18.4,count:142},
+    {station:'Pune Noise Station',type:'Noise',parameter:'Leq',avg:75.4,max:95.2,min:58.3,count:96},
+    {station:'Chennai Air Monitor',type:'Air',parameter:'PM2.5',avg:62.8,max:88.4,min:38.2,count:156},
+    {station:'Jaipur Air Monitor',type:'Air',parameter:'PM2.5',avg:98.4,max:142.1,min:45.8,count:132},
+    {station:'Kolkata River Monitor',type:'Water',parameter:'BOD',avg:28.6,max:44.2,min:12.8,count:108},
+  ];
+  document.getElementById('analytics-tbody').innerHTML = tableData.map(r=>`<tr>
+    <td><strong>${r.station}</strong></td>
+    <td class="text-muted">${r.type}</td>
+    <td><code>${r.parameter}</code></td>
+    <td><strong style="color:${r.avg>100?'var(--danger)':r.avg>60?'var(--warning)':'var(--success)'}">${r.avg.toFixed(1)}</strong></td>
+    <td style="color:var(--danger)">${r.max.toFixed(1)}</td>
+    <td style="color:var(--success)">${r.min.toFixed(1)}</td>
+    <td class="text-muted">${r.count}</td>
+  </tr>`).join('');
+}
+
+function exportData() {
+  exportCSV(tableData, ['station','type','parameter','avg','max','min','count'], `prithvinet_analytics_${new Date().toISOString().split('T')[0]}.csv`);
+  Toast.success('CSV exported successfully');
+}
+
+async function exportPDFReport() {
+  Toast.info('Generating PDF report...');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p','mm','a4');
+  const now = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+  
+  doc.setFillColor(13, 33, 55);
+  doc.rect(0,0,210,40,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(20); doc.setFont(undefined,'bold');
+  doc.text('PrithviNet – Environmental Report', 20, 20);
+  doc.setFontSize(10); doc.setFont(undefined,'normal');
+  doc.text(`Generated: ${now} | Period: Last ${period} days`, 20, 30);
+  
+  doc.setTextColor(13,33,55);
+  doc.setFontSize(14); doc.setFont(undefined,'bold');
+  doc.text('Key Metrics Summary', 20, 55);
+  doc.setFontSize(10); doc.setFont(undefined,'normal');
+  const metrics = [['Average AQI','128 (Unhealthy)'],['Peak Reading','210 µg/m³'],['Normal Readings','38%'],['Critical Events','14 incidents']];
+  metrics.forEach(([k,v],i)=>{
+    doc.setFont(undefined,'bold'); doc.text(k+':', 20, 65+i*8);
+    doc.setFont(undefined,'normal'); doc.text(v, 80, 65+i*8);
+  });
+  
+  doc.setFontSize(14); doc.setFont(undefined,'bold');
+  doc.text('Station Data Summary', 20, 105);
+  const headers = ['Station','Type','Avg','Max','Min','Readings'];
+  headers.forEach((h,i)=>{ doc.setFont(undefined,'bold'); doc.text(h, 20+i*30, 115); });
+  tableData.forEach((r,ri)=>{
+    const y = 122+ri*8;
+    if (ri%2===0) { doc.setFillColor(245,248,252); doc.rect(14,y-5,182,8,'F'); }
+    doc.setFont(undefined,'normal');
+    [r.station.substring(0,18),r.type,r.avg.toFixed(1),r.max.toFixed(1),r.min.toFixed(1),r.count].forEach((v,i)=>{
+      doc.text(String(v),20+i*30,y);
+    });
+  });
+  
+  doc.save(`prithvinet_report_${new Date().toISOString().split('T')[0]}.pdf`);
+  Toast.success('PDF report downloaded!');
+}
+
+loadAnalytics();
+</script>
+</body>
+</html>

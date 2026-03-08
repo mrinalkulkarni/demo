@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Citizen Portal – PrithviNet</title>
+  <meta name="description" content="Real-time global air quality, weather forecast and pollution monitoring based on your live location"/>
+  <link rel="stylesheet" href="/PRITHVINET/assets/css/custom.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: var(--bg); }
+    .public-navbar { background: var(--bg-navbar); border-bottom: 1px solid var(--border); padding: 0 5%; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 200; backdrop-filter: blur(20px); }
+    .public-logo { display: flex; align-items: center; gap: 10px; }
+    .public-logo .logo-icon { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg,#00897B,#4DB6AC); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+    .public-logo h1 { font-size: 1.2rem; color: var(--text-primary); margin: 0; }
+
+    /* Hero */
+    .citizen-hero { background: linear-gradient(135deg, #0D2137 0%, #004D40 100%); padding: 48px 5% 36px; color: #fff; position: relative; overflow: hidden; }
+    .citizen-hero::before { content:''; position:absolute; inset:0; background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234DB6AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+
+    /* Location Card */
+    .location-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 0.85rem; }
+    .loc-pill { background: rgba(77,182,172,0.2); border: 1px solid rgba(77,182,172,0.4); color: #4DB6AC; padding: 5px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .pulse-dot { width: 8px; height: 8px; background: #4DB6AC; border-radius: 50%; animation: pulse-green 1.8s infinite; }
+
+    /* Live AQI Card */
+    .live-aqi-card { background: rgba(255,255,255,0.08); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 28px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; max-width: 900px; }
+    @media(max-width:700px) { .live-aqi-card { grid-template-columns: 1fr; } }
+    .aqi-large { font-size: 5rem; font-weight: 900; line-height: 1; font-family: 'Poppins',sans-serif; }
+    .pollutant-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .pollutant-chip { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; }
+
+    /* Weather */
+    #weather-map { height: 380px; border-radius: 16px; }
+    @media(max-width:700px) { #weather-map { height: 260px; } }
+    .weather-widget { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    .weather-temp { font-size: 3.5rem; font-weight: 800; font-family: 'Poppins',sans-serif; line-height: 1; }
+    .weather-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 16px; }
+    @media(max-width:600px) { .weather-grid { grid-template-columns: repeat(2,1fr); } }
+    .weather-stat { background: var(--bg); border-radius: 10px; padding: 12px; text-align: center; }
+    .weather-stat .val { font-size: 1.1rem; font-weight: 700; }
+    .weather-stat .lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .forecast-day { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .forecast-day:last-child { border-bottom: none; }
+
+    /* Global Cities */
+    .cities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px,1fr)); gap: 14px; }
+    .city-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; transition: var(--transition); position: relative; overflow: hidden; }
+    .city-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+    .city-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .city-aqi-num { font-size: 2rem; font-weight: 800; font-family: 'Poppins',sans-serif; }
+    .city-name-lbl { font-size: 0.82rem; font-weight: 600; margin: 4px 0 2px; }
+    .city-country { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* Section headings */
+    section { padding: 40px 5%; }
+    .section-label { font-size: 0.75rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+    .section-sub { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* AQI scale bar */
+    .aqi-scale { display: flex; height: 10px; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+    .aqi-scale-seg { flex: 1; }
+    .aqi-indicator { position: relative; }
+
+    /* Tabs */
+    .region-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .region-tab { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg-card); font-size: 0.82rem; cursor: pointer; transition: var(--transition); }
+    .region-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .region-tab:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+
+    footer { background: rgba(0,0,0,0.05); border-top: 1px solid var(--border); padding: 28px 5%; text-align: center; }
+
+    /* ──── AI Sidebar ──── */
+    .ai-fab {
+      position: fixed; bottom: 28px; right: 28px; z-index: 1000;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: linear-gradient(135deg, #00897B 0%, #1B5E20 100%);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 0 0 0 rgba(0,137,123,0.5);
+      animation: ai-fab-pulse 2.4s infinite;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .ai-fab:hover { transform: scale(1.12); }
+    .ai-fab.open { animation: none; background: linear-gradient(135deg,#37474F,#1A2332); box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
+    @keyframes ai-fab-pulse {
+      0%   { box-shadow: 0 0 0 0   rgba(0,137,123,0.55); }
+      60%  { box-shadow: 0 0 0 18px rgba(0,137,123,0); }
+      100% { box-shadow: 0 0 0 0   rgba(0,137,123,0); }
+    }
+    .ai-sidebar-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 1001; backdrop-filter: blur(4px);
+    }
+    .ai-sidebar-overlay.active { display: block; }
+    .ai-sidebar {
+      position: fixed; top: 0; right: -440px; width: 420px; height: 100vh;
+      z-index: 1002;
+      background: linear-gradient(160deg, #0B1F14 0%, #0D1B2A 60%, #0B1A12 100%);
+      border-left: 2px solid rgba(0,137,123,0.35);
+      display: flex; flex-direction: column;
+      transition: right 0.4s cubic-bezier(0.4,0,0.2,1);
+      overflow: hidden;
+    }
+    .ai-sidebar.open { right: 0; }
+    @media(max-width:480px) { .ai-sidebar { width: 100vw; right: -100vw; } }
+    .ai-sidebar-deco-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      pointer-events: none; z-index: 0; opacity: 0.55;
+      animation: deco-breathe 5s ease-in-out infinite alternate;
+    }
+    .ai-sidebar-deco-left {
+      position: absolute; top: 60px; left: -2px; bottom: 120px;
+      pointer-events: none; z-index: 0; opacity: 0.4;
+      animation: deco-breathe 7s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes deco-breathe {
+      from { filter: drop-shadow(0 0 4px rgba(0,200,140,0.3)); opacity: 0.4; }
+      to   { filter: drop-shadow(0 0 12px rgba(0,230,160,0.7)); opacity: 0.7; }
+    }
+    .ai-sidebar-header {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; gap: 12px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(0,137,123,0.25);
+      background: rgba(0,0,0,0.2);
+    }
+    .ai-header-icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg,#00897B,#2E7D32);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; box-shadow: 0 0 16px rgba(0,200,140,0.4);
+    }
+    .ai-header-text h3 { font-size: 1rem; font-weight: 700; color: #E8F5E9; margin: 0; }
+    .ai-header-text span { font-size: 0.72rem; color: #69F0AE; font-weight: 600; }
+    .ai-close-btn {
+      margin-left: auto; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1); color: #ccc;
+      width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+      transition: background 0.2s;
+    }
+    .ai-close-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .ai-messages {
+      flex: 1; overflow-y: auto; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 12px; position: relative; z-index: 2;
+      scrollbar-width: thin; scrollbar-color: rgba(0,137,123,0.3) transparent;
+    }
+    .ai-msg { display: flex; gap: 10px; align-items: flex-end; max-width: 92%; }
+    .ai-msg.bot  { align-self: flex-start; }
+    .ai-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .ai-msg-avatar {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+    }
+    .ai-msg.bot  .ai-msg-avatar { background: linear-gradient(135deg,#00897B,#1B5E20); box-shadow: 0 0 8px rgba(0,200,140,0.4); }
+    .ai-msg.user .ai-msg-avatar { background: linear-gradient(135deg,#1565C0,#0D47A1); }
+    .ai-bubble {
+      padding: 10px 14px; border-radius: 16px; font-size: 0.83rem; line-height: 1.6;
+      max-width: 100%;
+    }
+    .ai-msg.bot  .ai-bubble {
+      background: rgba(0,137,123,0.15); border: 1px solid rgba(0,137,123,0.3); color: #C8E6C9;
+      border-bottom-left-radius: 4px;
+    }
+    .ai-msg.user .ai-bubble {
+      background: rgba(21,101,192,0.25); border: 1px solid rgba(21,101,192,0.4); color: #BBDEFB;
+      border-bottom-right-radius: 4px;
+    }
+    .ai-msg-time { font-size: 0.62rem; color: rgba(255,255,255,0.3); margin-top: 2px; text-align: right; }
+    .ai-typing {
+      display: none; align-self: flex-start; padding: 10px 14px;
+      background: rgba(0,137,123,0.12); border: 1px solid rgba(0,137,123,0.25);
+      border-radius: 16px; border-bottom-left-radius: 4px; margin: 0 18px 4px;
+      position: relative; z-index: 2;
+    }
+    .ai-typing span { width:7px; height:7px; background:#00897B; border-radius:50%; display:inline-block; margin:0 2px;
+      animation: ai-blink 1.2s infinite; }
+    .ai-typing span:nth-child(2) { animation-delay:0.2s; }
+    .ai-typing span:nth-child(3) { animation-delay:0.4s; }
+    @keyframes ai-blink { 0%,80%,100% { transform:scale(0.8); opacity:0.5; } 40% { transform:scale(1.1); opacity:1; } }
+    .ai-suggestions {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 6px 18px 10px; position: relative; z-index: 2;
+    }
+    .ai-chip {
+      background: rgba(0,137,123,0.12); border: 1px solid rgba(0,137,123,0.3);
+      color: #80CBC4; font-size: 0.72rem; padding: 4px 10px;
+      border-radius: 20px; cursor: pointer; transition: background 0.2s; white-space: nowrap;
+    }
+    .ai-chip:hover { background: rgba(0,137,123,0.28); color: #fff; }
+    .ai-input-row {
+      display: flex; gap: 10px; align-items: center;
+      padding: 12px 16px 16px; position: relative; z-index: 2;
+      border-top: 1px solid rgba(0,137,123,0.2);
+    }
+    .ai-input {
+      flex: 1; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(0,137,123,0.3); border-radius: 24px;
+      color: #E8F5E9; padding: 10px 16px; font-size: 0.83rem;
+      outline: none; font-family: inherit; transition: border-color 0.2s;
+    }
+    .ai-input:focus { border-color: #00897B; background: rgba(0,137,123,0.08); }
+    .ai-input::placeholder { color: rgba(255,255,255,0.3); }
+    .ai-send-btn {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg,#00897B,#2E7D32);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; color: #fff; transition: transform 0.2s;
+      box-shadow: 0 2px 12px rgba(0,137,123,0.35);
+    }
+    .ai-send-btn:hover { transform: scale(1.1); }
+    .ai-send-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+
+  </style>
+</head>
+<body>
+<!-- Navbar -->
+<nav class="public-navbar">
+  <a href="/PRITHVINET/index.html" class="public-logo" title="Go to Home" style="text-decoration:none">
+    <div class="logo-icon">🌿</div>
+    <h1>PrithviNet</h1>
+  </a>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span id="nav-loc" style="font-size:0.78rem;color:var(--text-muted)">📍 Detecting location...</span>
+    <button class="theme-toggle" id="theme-toggle" onclick="Theme.toggle()"></button>
+    <a href="/PRITHVINET/login.html" class="btn btn-primary btn-sm">Login →</a>
+  </div>
+</nav>
+
+<!-- Hero: Live Location AQI -->
+<div class="citizen-hero">
+  <div style="position:relative;z-index:1;">
+    <div class="location-banner">
+      <div class="loc-pill"><span class="pulse-dot"></span><span id="loc-city-name">Detecting location...</span></div>
+      <span style="color:rgba(255,255,255,0.5);font-size:0.78rem" id="loc-time">—</span>
+    </div>
+    <div id="hero-loading" style="color:rgba(255,255,255,0.6);font-size:0.95rem;margin-bottom:24px">
+      <div class="spinner" style="width:28px;height:28px;margin-right:10px;display:inline-block;vertical-align:middle"></div> Fetching real-time air quality for your location...
+    </div>
+    <div id="live-aqi-card" class="live-aqi-card" style="display:none">
+      <div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.6);margin-bottom:4px">Real-Time Air Quality Index</div>
+        <div class="aqi-large" id="hero-aqi">—</div>
+        <div style="font-size:1.1rem;font-weight:700;margin:8px 0 4px" id="hero-aqi-label">—</div>
+        <div style="font-size:0.82rem;color:rgba(255,255,255,0.65)" id="hero-health-msg">—</div>
+        <div class="pollutant-row" id="hero-pollutants"></div>
+        <div style="margin-top:12px;font-size:0.75rem;color:rgba(255,255,255,0.4)" id="hero-station">—</div>
+      </div>
+      <div id="hero-weather-side" style="min-width:200px">
+        <div style="font-size:3rem;text-align:center;margin-bottom:8px" id="hero-wx-icon">🌡️</div>
+        <div style="text-align:center">
+          <div style="font-size:2.2rem;font-weight:800;font-family:'Poppins',sans-serif" id="hero-temp">—</div>
+          <div style="font-size:0.8rem;color:rgba(255,255,255,0.6)" id="hero-wx-desc">—</div>
+          <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">
+            <div><div style="font-weight:700" id="hero-humidity">—</div><div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Humidity</div></div>
+            <div><div style="font-weight:700" id="hero-wind">—</div><div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Wind</div></div>
+            <div><div style="font-weight:700" id="hero-pressure">—</div><div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Pressure</div></div>
+            <div><div style="font-weight:700" id="hero-vis">—</div><div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Visibility</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Weather Forecast Section -->
+<section>
+  <div class="section-label">7-Day Forecast</div>
+  <div class="section-title">🌤️ Weather Forecast — <span id="wx-city">Your Location</span></div>
+  <div class="section-sub" style="margin-bottom:20px">Live forecast from Open-Meteo · Updated hourly · No ads, no sign-up</div>
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+    <div>
+      <div style="height:260px;margin-bottom:16px"><canvas id="hourly-temp-chart"></canvas></div>
+      <div id="daily-forecast" style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px"></div>
+    </div>
+    <div class="weather-widget" id="current-weather-detail">
+      <div class="flex-center" style="height:200px"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Air Quality Detail for Location -->
+<section style="background:var(--bg-card);border-radius:20px;margin:0 5%">
+  <div style="padding:32px 32px 0">
+    <div class="section-label">Live Readings</div>
+    <div class="section-title">🔬 Air Quality Detail — <span id="aq-city">Your Location</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:20px 32px 32px" id="aq-pollutants-grid">
+    <div class="flex-center" style="grid-column:1/-1;height:120px"><div class="spinner"></div></div>
+  </div>
+  <!-- AQI Scale -->
+  <div style="padding:0 32px 32px">
+    <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px">AQI Scale</div>
+    <div class="aqi-scale">
+      <div class="aqi-scale-seg" style="background:#2E7D32" title="Good 0-50"></div>
+      <div class="aqi-scale-seg" style="background:#F9A825" title="Moderate 51-100"></div>
+      <div class="aqi-scale-seg" style="background:#EF6C00" title="USG 101-150"></div>
+      <div class="aqi-scale-seg" style="background:#C62828" title="Unhealthy 151-200"></div>
+      <div class="aqi-scale-seg" style="background:#6A1B9A" title="Very Unhealthy 201-300"></div>
+      <div class="aqi-scale-seg" style="background:#880E4F" title="Hazardous 301+"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--text-muted);margin-top:4px">
+      <span>Good</span><span>Moderate</span><span>USG</span><span>Unhealthy</span><span>Very Unhealthy</span><span>Hazardous</span>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Global Map -->
+<section>
+  <div class="section-label">Global · Live Stations</div>
+  <div class="section-title">🌍 Global Pollution Map</div>
+  <div class="section-sub" style="margin-bottom:16px">Live data from thousands of stations worldwide including all 1296 Indian CPCB monitoring stations · <strong>Click any marker for details</strong></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px" id="map-controls">
+    <button class="btn btn-secondary btn-sm" onclick="centerOnLocation()">📍 My Location</button>
+    <button class="btn btn-secondary btn-sm" onclick="loadIndiaStations()">🇮🇳 India Stations</button>
+    <button class="btn btn-secondary btn-sm" onclick="loadGlobalStations()">🌍 Global View</button>
+    <button class="btn btn-secondary btn-sm" onclick="toggleHeatmap()">🔥 Toggle Heatmap</button>
+    <select id="pollutant-filter" class="form-control" style="width:auto" onchange="applyFilter()">
+      <option value="all">All Stations</option>
+      <option value="good">Good (≤50)</option>
+      <option value="moderate">Moderate (51-100)</option>
+      <option value="unhealthy">Unhealthy (>100)</option>
+      <option value="critical">Critical (>150)</option>
+    </select>
+  </div>
+  <div id="weather-map"></div>
+  <div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;font-size:0.78rem;color:var(--text-muted)">
+    <span>🟢 Good (0–50)</span><span>🟡 Moderate (51–100)</span>
+    <span>🟠 Unhealthy SG (101–150)</span><span>🔴 Unhealthy (151–200)</span>
+    <span>🟣 Very Unhealthy (201–300)</span><span>⚫ Hazardous (300+)</span>
+  </div>
+</section>
+
+<!-- Global City AQI Grid -->
+<section>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+    <div>
+      <div class="section-label">Real-Time · Worldwide</div>
+      <div class="section-title">🏙️ Global City AQI</div>
+      <div class="section-sub" id="global-last-update">Loading live data...</div>
+    </div>
+    <input class="form-control" id="city-search" placeholder="🔍 Search city..." style="width:200px" oninput="filterCities(this.value)"/>
+  </div>
+  <div class="region-tabs" id="region-tabs">
+    <div class="region-tab active" onclick="filterRegion('all',this)">🌍 All</div>
+    <div class="region-tab" onclick="filterRegion('asia',this)">🌏 Asia</div>
+    <div class="region-tab" onclick="filterRegion('india',this)">🇮🇳 India</div>
+    <div class="region-tab" onclick="filterRegion('europe',this)">🌍 Europe</div>
+    <div class="region-tab" onclick="filterRegion('americas',this)">🌎 Americas</div>
+    <div class="region-tab" onclick="filterRegion('africa',this)">🌍 Africa</div>
+  </div>
+  <div class="cities-grid" id="cities-grid">
+    <div class="flex-center" style="grid-column:1/-1;height:150px"><div class="spinner"></div></div>
+  </div>
+</section>
+
+<!-- Health Guide -->
+<section style="background:var(--bg-card);border-radius:20px;margin:0 5%">
+  <div style="padding:32px">
+    <div class="section-label">Reference</div>
+    <div class="section-title" style="margin-bottom:20px">📋 AQI Health Guide</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px" id="health-guide"></div>
+  </div>
+</section>
+
+<!-- Public Alerts -->
+<section>
+  <div class="flex-between mb-3">
+    <div><div class="section-label">Notifications</div><div class="section-title">🔔 Active Alerts</div></div>
+  </div>
+  <div id="public-alerts"></div>
+</section>
+
+<footer>
+  <p style="color:var(--text-muted);font-size:0.82rem">© 2026 PrithviNet · Environmental Monitoring Platform · AQI data from WAQI · Weather from Open-Meteo</p>
+  <div style="display:flex;gap:20px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+    <a href="/PRITHVINET" style="font-size:0.82rem;color:var(--primary)">🏠 Home</a>
+    <a href="/PRITHVINET/login.html" style="font-size:0.82rem;color:var(--primary)">🔐 Dashboard Login</a>
+    <a href="https://aqicn.org/data-platform/token/" target="_blank" style="font-size:0.82rem;color:var(--primary)">🔑 Get WAQI Token</a>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--  MYSTICAL AI SIDEBAR                                       -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<!-- Floating trigger button -->
+<button class="ai-fab" id="ai-fab-btn" onclick="toggleAI()" title="Ask PrithviNet AI">🌿</button>
+
+<!-- Dim overlay -->
+<div class="ai-sidebar-overlay" id="ai-overlay" onclick="closeAI()"></div>
+
+<!-- Sidebar panel -->
+<aside class="ai-sidebar" id="ai-sidebar">
+
+  <!-- ── Mystical Root Decoration: bottom SVG ── -->
+  <svg class="ai-sidebar-deco-bottom" viewBox="0 0 420 160" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+    <path d="M30,160 Q45,120 60,110 Q75,100 90,130 Q105,155 120,160" stroke="#1B5E20" stroke-width="2.5" fill="none" opacity="0.8"/>
+    <path d="M100,160 Q120,115 145,100 Q165,88 175,120 Q185,148 200,160" stroke="#2E7D32" stroke-width="3" fill="none" opacity="0.9"/>
+    <path d="M180,160 Q205,118 230,105 Q250,95 255,125 Q260,148 280,160" stroke="#388E3C" stroke-width="2" fill="none" opacity="0.7"/>
+    <path d="M280,160 Q295,125 315,110 Q330,98 345,128 Q355,152 380,160" stroke="#1B5E20" stroke-width="2.5" fill="none" opacity="0.8"/>
+    <path d="M60,140 Q70,125 80,118 Q88,112 92,130" stroke="#4CAF50" stroke-width="1.2" fill="none" opacity="0.5"/>
+    <path d="M155,130 Q165,112 172,106" stroke="#66BB6A" stroke-width="1" fill="none" opacity="0.5"/>
+    <path d="M320,130 Q335,110 342,104" stroke="#4CAF50" stroke-width="1.2" fill="none" opacity="0.5"/>
+    <ellipse cx="90" cy="110" rx="10" ry="5" fill="#2E7D32" opacity="0.7" transform="rotate(-30 90 110)"/>
+    <ellipse cx="175" cy="100" rx="12" ry="6" fill="#388E3C" opacity="0.75" transform="rotate(20 175 100)"/>
+    <ellipse cx="255" cy="105" rx="9" ry="4.5" fill="#1B5E20" opacity="0.65" transform="rotate(-15 255 105)"/>
+    <ellipse cx="345" cy="108" rx="11" ry="5.5" fill="#2E7D32" opacity="0.7" transform="rotate(25 345 108)"/>
+    <circle cx="80"  cy="116" r="3"   fill="#69F0AE" opacity="0.6"/>
+    <circle cx="166" cy="108" r="2.5" fill="#69F0AE" opacity="0.55"/>
+    <circle cx="335" cy="112" r="3"   fill="#69F0AE" opacity="0.6"/>
+    <circle cx="230" cy="103" r="2"   fill="#A5D6A7" opacity="0.5"/>
+  </svg>
+
+  <!-- ── Mystical Vine Decoration: left edge ── -->
+  <svg class="ai-sidebar-deco-left" width="28" viewBox="0 0 28 600" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+    <path d="M14,600 Q10,480 14,400 Q18,320 12,230 Q8,155 14,60" stroke="#2E7D32" stroke-width="2" fill="none" opacity="0.8"/>
+    <path d="M14,520 Q20,510 24,502" stroke="#388E3C" stroke-width="1.2" fill="none" opacity="0.7"/>
+    <ellipse cx="24" cy="500" rx="8" ry="4" fill="#1B5E20" opacity="0.7" transform="rotate(-40 24 500)"/>
+    <path d="M13,440 Q20,428 26,420" stroke="#388E3C" stroke-width="1.2" fill="none" opacity="0.6"/>
+    <ellipse cx="26" cy="418" rx="9" ry="4.5" fill="#2E7D32" opacity="0.65" transform="rotate(-30 26 418)"/>
+    <path d="M14,350 Q8,340 4,333" stroke="#4CAF50" stroke-width="1" fill="none" opacity="0.6"/>
+    <ellipse cx="4" cy="331" rx="8" ry="4" fill="#388E3C" opacity="0.6" transform="rotate(30 4 331)"/>
+    <path d="M13,270 Q20,258 26,250" stroke="#1B5E20" stroke-width="1.2" fill="none" opacity="0.6"/>
+    <ellipse cx="26" cy="248" rx="10" ry="5" fill="#2E7D32" opacity="0.65" transform="rotate(-20 26 248)"/>
+    <path d="M14,180 Q8,168 4,162" stroke="#4CAF50" stroke-width="1" fill="none" opacity="0.55"/>
+    <ellipse cx="4" cy="160" rx="7" ry="3.5" fill="#388E3C" opacity="0.6" transform="rotate(35 4 160)"/>
+    <circle cx="24" cy="498" r="2.2" fill="#69F0AE" opacity="0.7"/>
+    <circle cx="26" cy="418" r="2"   fill="#A5D6A7" opacity="0.6"/>
+    <circle cx="26" cy="248" r="2.5" fill="#69F0AE" opacity="0.65"/>
+  </svg>
+
+  <!-- Header -->
+  <div class="ai-sidebar-header">
+    <div class="ai-header-icon">🌿</div>
+    <div class="ai-header-text">
+      <h3>PrithviNet AI</h3>
+      <span>● Online · Environmental Assistant</span>
+    </div>
+    <button class="ai-close-btn" onclick="closeAI()">✕</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="ai-messages" id="ai-messages"></div>
+
+  <!-- Typing indicator -->
+  <div class="ai-typing" id="ai-typing">
+    <span></span><span></span><span></span>
+  </div>
+
+  <!-- Quick suggestion chips -->
+  <div class="ai-suggestions" id="ai-chips">
+    <span class="ai-chip" onclick="aiSend('What is AQI?')">What is AQI?</span>
+    <span class="ai-chip" onclick="aiSend('Is the air safe today?')">Is air safe today?</span>
+    <span class="ai-chip" onclick="aiSend('What is PM2.5?')">What is PM2.5?</span>
+    <span class="ai-chip" onclick="aiSend('How to report pollution?')">Report pollution</span>
+    <span class="ai-chip" onclick="aiSend('Health tips for bad air')">Health tips</span>
+    <span class="ai-chip" onclick="aiSend('What is a good AQI level?')">Good AQI level?</span>
+  </div>
+
+  <!-- Input -->
+  <div class="ai-input-row">
+    <input class="ai-input" id="ai-input" placeholder="Ask me about air quality..." autocomplete="off"
+      onkeydown="if(event.key==='Enter')aiSend()"/>
+    <button class="ai-send-btn" id="ai-send" onclick="aiSend()">&#10148;</button>
+  </div>
+
+</aside>
+
+<!-- AI Sidebar Engine -->
+<script>
+const AI_RULES = [
+  {
+    keys: ['hello','hi','hey','namaste','good morning','good afternoon','good evening'],
+    replies: ['🌿 Namaste! I am PrithviNet AI — your personal environmental guide. Ask me about air quality, pollution, health tips, or how to read an AQI reading!',
+              '👋 Hello! I can help you understand air quality data, pollution levels, and health recommendations. What would you like to know?']
+  },
+  {
+    keys: ['what is aqi','aqi meaning','explain aqi','aqi definition','air quality index'],
+    replies: ['🌫️ <strong>AQI (Air Quality Index)</strong> is a 0–500 scale showing how clean or polluted the air is:<br><br>🟢 0–50 — <strong>Good</strong><br>🟡 51–100 — <strong>Moderate</strong><br>🟠 101–150 — <strong>Unhealthy (Sensitive Groups)</strong><br>🔴 151–200 — <strong>Unhealthy</strong><br>🟣 201–300 — <strong>Very Unhealthy</strong><br>⚫ 301+ — <strong>Hazardous</strong><br><br>Higher number = more harmful air.']
+  },
+  {
+    keys: ['pm2.5','pm 2.5','fine particle','particulate matter 2'],
+    replies: ['💨 <strong>PM2.5</strong> = fine particles ≤ 2.5 μm — ~30× smaller than a human hair. They reach deep into lungs and bloodstream.<br><br>India safe limit: <strong>60 µg/m³</strong> (24h). WHO guideline: <strong>15 µg/m³</strong>.<br>High PM2.5 causes respiratory disease and heart problems.']
+  },
+  {
+    keys: ['pm10','coarse particle','particulate matter 10','dust particle'],
+    replies: ['🔵 <strong>PM10</strong> = particles ≤ 10 μm from dust, pollen, construction. They affect the nose and throat.<br><br>India safe limit: <strong>100 µg/m³</strong> (24h). Wear a mask and stay indoors when PM10 > 150.']
+  },
+  {
+    keys: ['no2','nitrogen dioxide','nitrogen oxide'],
+    replies: ['🔬 <strong>NO₂</strong> is a reddish-brown gas from vehicles and power plants. It irritates airways and worsens asthma.<br><br>India safe limit: <strong>80 µg/m³</strong> (24h avg).']
+  },
+  {
+    keys: ['ozone','o3'],
+    replies: ['🌀 <strong>Ground-level O₃</strong> forms when sunlight reacts with vehicle emissions. It causes coughing, throat irritation, and lung damage.<br><br>India safe limit: <strong>100 µg/m³</strong> (8h avg).']
+  },
+  {
+    keys: ['so2','sulphur dioxide','sulfur dioxide'],
+    replies: ['⚗️ <strong>SO₂</strong> is released from burning coal and oil. It causes acid rain and aggravates asthma.<br><br>India safe limit: <strong>80 µg/m³</strong> (24h avg).']
+  },
+  {
+    keys: ['co','carbon monoxide'],
+    replies: ['💀 <strong>CO</strong> is colorless and odorless, produced by incomplete combustion. High levels reduce oxygen delivery in your blood.<br><br>India safe limit: <strong>4 ppm</strong> (8h avg).']
+  },
+  {
+    keys: ['safe','is air safe','safe to go out','should i go outside','outdoor today'],
+    replies: ['📍 Check the <strong>Live AQI card</strong> at the top of this page for your location.<br><br>🟢 AQI ≤ 50 → Safe to go out!<br>🟡 51–100 → Sensitive groups take caution<br>🟠 101–150 → Limit outdoor activity<br>🔴 150+ → Stay indoors, wear N95<br><br>Scroll up to see your real-time reading!']
+  },
+  {
+    keys: ['health tip','health advice','protect','stay safe','what to do','n95','mask'],
+    replies: ['😷 <strong>Health Protection Tips:</strong><br><br>• Wear N95 masks when AQI > 100<br>• Keep windows closed on high-pollution days<br>• Use HEPA air purifiers indoors<br>• Avoid outdoor exercise at AQI > 150<br>• Stay hydrated — it helps your lungs<br>• Children and elderly should stay indoors at AQI > 100']
+  },
+  {
+    keys: ['report','complaint','polluter','factory smoke','illegal dumping','violation','report pollution'],
+    replies: ['🚨 <strong>To Report Pollution:</strong><br><br>1. <a href="/PRITHVINET/login.html" style="color:#69F0AE">Login</a> to PrithviNet<br>2. Go to <strong>Alerts</strong> section<br>3. Click <strong>"Report an Issue"</strong><br><br>Regional Officers are notified automatically. You can also call <strong>CPCB Helpline: 1800-11-4000</strong> (toll-free).']
+  },
+  {
+    keys: ['weather','temperature','forecast','rain','humidity','wind'],
+    replies: ['🌤️ Scroll up to the <strong>"7-Day Forecast"</strong> section — it shows real-time temperature, precipitation, wind, and humidity for your live GPS location, powered by <strong>Open-Meteo</strong>.']
+  },
+  {
+    keys: ['map','station','monitoring station','cpcb','india station'],
+    replies: ['🗺️ The <strong>Global Pollution Map</strong> shows all <strong>1,296 Indian CPCB</strong> stations + thousands of global ones in real time.<br><br>Use the map controls to:<br>• 📍 Center on your location<br>• 🇮🇳 Load all Indian stations<br>• 🔥 Toggle AQI heatmap overlay']
+  },
+  {
+    keys: ['about','prithvinet','who made','what is this platform'],
+    replies: ['🌍 <strong>PrithviNet</strong> is an environmental monitoring platform for citizens and officials to track air quality, weather, and pollution compliance across India and the world.<br><br>Features: Live AQI maps, 7-day forecasts, industry compliance tracking, automated alerts, analytics, and this AI! 🌿']
+  },
+  {
+    keys: ['login','signup','register','account','password'],
+    replies: ['🔐 <a href="/PRITHVINET/login.html" style="color:#69F0AE"><strong>Login here</strong></a> or <a href="/PRITHVINET/signup.html" style="color:#69F0AE"><strong>Create an account</strong></a>.<br><br>Citizen users get personalized alerts, regional pollution history, and can submit pollution reports.<br><br>Demo: use any email on the login page + password <strong>password123</strong>.']
+  },
+  {
+    keys: ['thank','thanks','nice','great','awesome','good bot','helpful'],
+    replies: ['🌿 Thank you! Stay safe and breathe clean! 💚',
+              '😊 Glad I could help! Ask me anything about air quality anytime!']
+  }
+];
+
+const AI_FALLBACK = [
+  '🌿 I specialize in environmental topics. Try asking: <em>"What is PM2.5?"</em>, <em>"Is the air safe today?"</em>, or <em>"Health tips for bad air"</em>.',
+  '🤔 Could you rephrase? I handle questions about AQI, pollutants, weather, reporting pollution, and health advice.',
+  '💚 I am best at air quality and environmental health questions. Try tapping one of the quick chips below!'
+];
+
+let aiOpen = false;
+
+function toggleAI() { aiOpen ? closeAI() : openAI(); }
+
+function openAI() {
+  aiOpen = true;
+  document.getElementById('ai-sidebar').classList.add('open');
+  document.getElementById('ai-overlay').classList.add('active');
+  const fab = document.getElementById('ai-fab-btn');
+  fab.classList.add('open'); fab.textContent = '✕';
+  document.getElementById('ai-input').focus();
+  const msgs = document.getElementById('ai-messages');
+  if (msgs.children.length === 0) {
+    appendAIMsg('bot', '🌱 <strong>Welcome to PrithviNet AI!</strong><br>I can answer questions about air quality, AQI readings, pollutants, weather, and how to protect your health. What would you like to know today?');
+  }
+}
+
+function closeAI() {
+  aiOpen = false;
+  document.getElementById('ai-sidebar').classList.remove('open');
+  document.getElementById('ai-overlay').classList.remove('active');
+  const fab = document.getElementById('ai-fab-btn');
+  fab.classList.remove('open'); fab.textContent = '🌿';
+}
+
+function appendAIMsg(type, html) {
+  const msgs = document.getElementById('ai-messages');
+  const now  = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  const div  = document.createElement('div');
+  div.className = 'ai-msg ' + type;
+  div.innerHTML = '<div class="ai-msg-avatar">' + (type==='bot'?'🌿':'👤') + '</div>'
+    + '<div><div class="ai-bubble">' + html + '</div>'
+    + '<div class="ai-msg-time">' + now + '</div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function getAIReply(input) {
+  const q = input.toLowerCase().trim();
+  for (const rule of AI_RULES) {
+    if (rule.keys.some(k => q.includes(k))) {
+      const r = rule.replies;
+      return r[Math.floor(Math.random() * r.length)];
+    }
+  }
+  return AI_FALLBACK[Math.floor(Math.random() * AI_FALLBACK.length)];
+}
+
+function aiSend(preset) {
+  const input = document.getElementById('ai-input');
+  const msg = (preset || input.value).trim();
+  if (!msg) return;
+  input.value = '';
+  appendAIMsg('user', msg);
+  document.getElementById('ai-chips').style.display = 'none';
+  const typing = document.getElementById('ai-typing');
+  typing.style.display = 'flex';
+  document.getElementById('ai-send').disabled = true;
+  setTimeout(function() {
+    typing.style.display = 'none';
+    document.getElementById('ai-send').disabled = false;
+    appendAIMsg('bot', getAIReply(msg));
+  }, 650 + Math.random() * 700);
+}
+</script>
+
+<script src="/PRITHVINET/assets/js/app.js"></script>
+<script src="/PRITHVINET/assets/js/livedata.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+initPublicApp();
+
+let map, heatLayer, locationMarker, stationMarkers = [];
+let showHeat = true, userCoords = null;
+let allCityData = [], filteredCityData = [];
+let hourlyChart;
+const REGION_MAP = {
+  asia: ['CN','JP','KR','IN','BD','PK','TH','ID','AF','NP','KW','SA','AE','SG','MY','VN','PH'],
+  india: ['IN'],
+  europe: ['GB','FR','DE','RU','PL','IT','ES','NL','SE','UA'],
+  americas: ['US','CA','MX','BR','AR','CO','CL','PE'],
+  africa: ['EG','NG','ZA','KE','ET','GH','TZ'],
+};
+let activeRegion = 'all';
+
+// ─── Map Init ───────────────────────────────────────────────────────────────
+function initMap(lat, lng) {
+  const isDark = localStorage.getItem('pn_theme') === 'dark';
+  map = L.map('weather-map', { zoomControl: true }).setView([lat, lng], 5);
+  const tileUrl = isDark
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  L.tileLayer(tileUrl, { attribution:'© OpenStreetMap | WAQI', maxZoom: 18 }).addTo(map);
+  
+  // User location marker
+  const locIcon = L.divIcon({ html:`<div style="background:#00897B;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,137,123,0.3)"></div>`, iconSize:[16,16], className:'' });
+  locationMarker = L.marker([lat, lng], { icon: locIcon }).addTo(map)
+    .bindPopup(`<strong>📍 Your Location</strong><br/>Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+  
+  // Load stations when map moves
+  map.on('moveend', debounceLoadStations);
+  
+  // Initial station load for India + nearby
+  loadStationsInView();
+}
+
+let loadStationsTimer;
+function debounceLoadStations() {
+  clearTimeout(loadStationsTimer);
+  loadStationsTimer = setTimeout(loadStationsInView, 1200);
+}
+
+async function loadStationsInView() {
+  const bounds = map.getBounds();
+  const sw = bounds.getSouthWest(), ne = bounds.getNorthEast();
+  const stations = await WAQI.getStationsInBounds(sw.lat, sw.lng, ne.lat, ne.lng);
+  renderStationMarkers(stations);
+}
+
+async function loadIndiaStations() {
+  Toast.info('Loading all Indian monitoring stations...');
+  map.setView([22, 80], 5);
+  const stations = await WAQI.getIndiaStations();
+  renderStationMarkers(stations);
+  Toast.success(`Loaded ${stations.length} Indian monitoring stations`);
+}
+
+async function loadGlobalStations() {
+  Toast.info('Loading global stations (this may take a moment)...');
+  map.setView([20, 0], 2);
+  const stations = await WAQI.getStationsInBounds(-60, -180, 80, 180);
+  renderStationMarkers(stations);
+  Toast.success(`Loaded ${stations.length} global stations`);
+}
+
+function getMarkerColor(aqi) {
+  if (aqi == null) return '#78909C';
+  const lvl = WAQI.aqiLevel(aqi);
+  return lvl.color;
+}
+
+function renderStationMarkers(stations) {
+  // Remove old markers
+  stationMarkers.forEach(m => map.removeLayer(m));
+  stationMarkers = [];
+  
+  const filter = document.getElementById('pollutant-filter')?.value || 'all';
+  
+  stations.forEach(s => {
+    const aqi = s.aqi;
+    if (typeof aqi !== 'number') return;
+    // Apply filter
+    if (filter === 'good' && aqi > 50) return;
+    if (filter === 'moderate' && (aqi < 51 || aqi > 100)) return;
+    if (filter === 'unhealthy' && aqi <= 100) return;
+    if (filter === 'critical' && aqi <= 150) return;
+    
+    const color = getMarkerColor(aqi);
+    const lvl = WAQI.aqiLevel(aqi);
+    const size = Math.min(40, Math.max(24, 24 + aqi / 20));
+    const icon = L.divIcon({
+      html: `<div style="background:${color};width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:${size>30?'0.7rem':'0.6rem'};font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.25)">${aqi}</div>`,
+      iconSize: [size, size], iconAnchor: [size/2, size/2], className: ''
+    });
+    const m = L.marker([s.lat, s.lon], { icon }).addTo(map);
+    m.bindPopup(`<div class="map-popup">
+      <h4 style="margin:0 0 6px;font-size:0.9rem">${s.station?.name || 'Unknown Station'}</h4>
+      <div style="font-size:2rem;font-weight:800;color:${color};font-family:'Poppins',sans-serif">${aqi}</div>
+      <div style="font-size:0.75rem;font-weight:700;color:${color}">${lvl.emoji} ${lvl.label}</div>
+      <div style="font-size:0.72rem;color:#90A4AE;margin-top:6px">📍 ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)}</div>
+    </div>`);
+    stationMarkers.push(m);
+  });
+
+  // Heatmap
+  if (heatLayer) map.removeLayer(heatLayer);
+  if (showHeat && typeof L.heatLayer === 'function') {
+    const pts = stations.filter(s=>typeof s.aqi==='number').map(s=>[s.lat, s.lon, Math.min(1, s.aqi/200)]);
+    heatLayer = L.heatLayer(pts, { radius:30, blur:20, gradient:{0.2:'#2E7D32', 0.5:'#F9A825', 0.8:'#C62828', 1:'#6A1B9A'} }).addTo(map);
+  }
+}
+
+function applyFilter() { loadStationsInView(); }
+function centerOnLocation() { if (userCoords) map.setView([userCoords.lat, userCoords.lng], 10); }
+function toggleHeatmap() { showHeat = !showHeat; loadStationsInView(); }
+
+// ─── Live Location + AQI ────────────────────────────────────────────────────
+async function loadLocationData() {
+  try {
+    userCoords = await LiveLocation.get();
+    const { lat, lng, city, country } = userCoords;
+    document.getElementById('loc-city-name').textContent = `${city}${country ? ', ' + country : ''}`;
+    document.getElementById('nav-loc').textContent = `📍 ${city}`;
+    document.getElementById('loc-time').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('wx-city').textContent = city;
+    document.getElementById('aq-city').textContent = city;
+
+    // Init map centered on user
+    initMap(lat, lng);
+
+    // Load AQI + Weather in parallel
+    const [aqiFeed, weatherData, aqDetailData] = await Promise.all([
+      WAQI.getFeedByGeo(lat, lng),
+      Weather.getForecast(lat, lng),
+      Weather.getAirQuality(lat, lng)
+    ]);
+
+    renderHeroAQI(aqiFeed, weatherData);
+    renderWeatherSection(weatherData, city);
+    renderAQDetail(aqiFeed, aqDetailData);
+  } catch(e) {
+    document.getElementById('hero-loading').innerHTML = '❌ Could not detect location. Please allow location access.';
+    Toast.error('Location access denied. Showing default data.');
+    userCoords = { lat: 28.6139, lng: 77.2090, city: 'New Delhi', country: 'IN' };
+    initMap(28.6139, 77.2090);
+    loadCityData();
+  }
+  loadCityData();
+}
+
+function renderHeroAQI(data, wx) {
+  document.getElementById('hero-loading').style.display = 'none';
+  document.getElementById('live-aqi-card').style.display = 'grid';
+  
+  const parsed = WAQI.parseData(data);
+  const aqi = parsed?.aqi || data?.aqi || '—';
+  const lvl = WAQI.aqiLevel(typeof aqi === 'number' ? aqi : 999);
+  
+  const aqiEl = document.getElementById('hero-aqi');
+  aqiEl.textContent = aqi;
+  aqiEl.style.color = lvl.color;
+  document.getElementById('hero-aqi-label').innerHTML = `${lvl.emoji} ${lvl.label}`;
+  
+  const msgs = {
+    'Good': 'Air quality is satisfactory. Enjoy outdoor activities!',
+    'Moderate': 'Air quality is acceptable. Sensitive individuals may experience moderate discomfort.',
+    'Unhealthy (SG)': 'Sensitive groups (children, elderly, asthmatic) should limit outdoor exposure.',
+    'Unhealthy': 'Everyone may begin to experience health effects. Limit prolonged outdoor exertion.',
+    'Very Unhealthy': 'Health alert: everyone may experience serious health effects. Stay indoors.',
+    'Hazardous': '⚠️ Emergency conditions. Everyone should avoid all outdoor exertion.'
+  };
+  document.getElementById('hero-health-msg').textContent = msgs[lvl.label] || 'Monitoring in progress...';
+
+  // Pollutant chips
+  if (parsed) {
+    const chips = [
+      ['PM2.5', parsed.pm25, 'µg/m³'],
+      ['PM10', parsed.pm10, 'µg/m³'],
+      ['O₃', parsed.o3, 'µg/m³'],
+      ['NO₂', parsed.no2, 'µg/m³'],
+      ['SO₂', parsed.so2, 'µg/m³'],
+      ['CO', parsed.co, 'mg/m³'],
+    ].filter(c => c[1] != null);
+    document.getElementById('hero-pollutants').innerHTML = chips.map(c=>`<div class="pollutant-chip">${c[0]}: <strong>${c[1]}</strong> ${c[2]}</div>`).join('');
+    document.getElementById('hero-station').textContent = `📡 Data source: ${parsed.station}`;
+  }
+
+  // Weather side
+  if (wx?.current) {
+    const cur = wx.current;
+    const code = cur.weather_code;
+    document.getElementById('hero-wx-icon').textContent = Weather.wmoIcon(code);
+    document.getElementById('hero-temp').textContent = `${Math.round(cur.temperature_2m)}°C`;
+    document.getElementById('hero-wx-desc').textContent = Weather.wmoLabel(code);
+    document.getElementById('hero-humidity').textContent = `${cur.relative_humidity_2m}%`;
+    document.getElementById('hero-wind').textContent = `${cur.wind_speed_10m} km/h`;
+    document.getElementById('hero-pressure').textContent = `${Math.round(cur.surface_pressure)} hPa`;
+    document.getElementById('hero-vis').textContent = cur.visibility ? `${(cur.visibility/1000).toFixed(0)} km` : '—';
+  }
+}
+
+function renderWeatherSection(wx, city) {
+  if (!wx) return;
+  const cur = wx.current;
+  const daily = wx.daily;
+  const hourly = wx.hourly;
+
+  // Current weather detail card
+  if (cur) {
+    document.getElementById('current-weather-detail').innerHTML = `
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:3rem">${Weather.wmoIcon(cur.weather_code)}</div>
+        <div class="weather-temp">${Math.round(cur.temperature_2m)}°C</div>
+        <div style="font-size:0.85rem;color:var(--text-muted)">${Weather.wmoLabel(cur.weather_code)}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted)">Feels like ${Math.round(cur.apparent_temperature || cur.temperature_2m)}°C</div>
+      </div>
+      <div class="weather-grid">
+        <div class="weather-stat"><div class="val">${cur.relative_humidity_2m}%</div><div class="lbl">Humidity</div></div>
+        <div class="weather-stat"><div class="val">${cur.wind_speed_10m} km/h</div><div class="lbl">Wind Speed</div></div>
+        <div class="weather-stat"><div class="val">${Weather.windDirection(cur.wind_direction_10m)}</div><div class="lbl">Wind Dir</div></div>
+        <div class="weather-stat"><div class="val">${Math.round(cur.surface_pressure)} hPa</div><div class="lbl">Pressure</div></div>
+        <div class="weather-stat"><div class="val">${cur.precipitation || 0} mm</div><div class="lbl">Precipitation</div></div>
+        <div class="weather-stat"><div class="val">${cur.visibility ? (cur.visibility/1000).toFixed(0)+'km' : '—'}</div><div class="lbl">Visibility</div></div>
+      </div>`;
+  }
+
+  // 7-day forecast
+  if (daily) {
+    const days = daily.time.map((t,i) => ({
+      date: new Date(t),
+      code: daily.weather_code[i],
+      max: daily.temperature_2m_max[i],
+      min: daily.temperature_2m_min[i],
+      rain: daily.precipitation_sum[i],
+      wind: daily.wind_speed_10m_max[i],
+      uv: daily.uv_index_max?.[i],
+    }));
+    document.getElementById('daily-forecast').innerHTML = days.map(d=>`
+      <div class="forecast-day">
+        <div style="width:80px;font-size:0.82rem;color:var(--text-muted)">${d.date.toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'})}</div>
+        <div style="font-size:1.4rem;width:40px;text-align:center">${Weather.wmoIcon(d.code)}</div>
+        <div style="flex:1;font-size:0.8rem;color:var(--text-muted)">${Weather.wmoLabel(d.code)}</div>
+        <div style="font-size:0.78rem;color:var(--info)">${d.rain || 0}mm</div>
+        <div style="width:90px;text-align:right;font-size:0.85rem"><strong>${Math.round(d.max)}°</strong> <span style="color:var(--text-muted)">${Math.round(d.min)}°</span></div>
+      </div>`).join('');
+  }
+
+  // Hourly temperature chart (next 24h)
+  if (hourly) {
+    const now = new Date();
+    const idxNow = hourly.time.findIndex(t => new Date(t) >= now);
+    const idx = idxNow >= 0 ? idxNow : 0;
+    const labels = hourly.time.slice(idx, idx+24).map(t => new Date(t).getHours() + ':00');
+    const temps = hourly.temperature_2m.slice(idx, idx+24);
+    const precip = hourly.precipitation_probability?.slice(idx, idx+24) || [];
+
+    if (hourlyChart) hourlyChart.destroy();
+    const opts = defaultChartOptions();
+    hourlyChart = new Chart(document.getElementById('hourly-temp-chart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Temperature (°C)', data: temps, borderColor: '#FF8F00', backgroundColor: '#FF8F0018', fill: true, tension: 0.4, borderWidth: 2.5, pointRadius: 2, yAxisID: 'y' },
+          { label: 'Rain Probability (%)', data: precip, borderColor: '#1565C0', backgroundColor: '#1565C018', fill: true, tension: 0.4, borderWidth: 1.5, pointRadius: 0, yAxisID: 'y1', borderDash: [4,4] }
+        ]
+      },
+      options: {
+        ...opts,
+        scales: {
+          x: opts.scales.x,
+          y: { ...opts.scales.y, position: 'left', title: { display: true, text: '°C', color: opts.scales.y.ticks.color } },
+          y1: { ...opts.scales.y, position: 'right', min: 0, max: 100, title: { display: true, text: '%', color: opts.scales.y.ticks.color }, grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  }
+}
+
+function renderAQDetail(aqFeed, aqDetail) {
+  const grid = document.getElementById('aq-pollutants-grid');
+  const parsed = WAQI.parseData(aqFeed);
+  const cur = aqDetail?.current;
+  
+  const metrics = [
+    { name: 'AQI (US)', val: parsed?.aqi, unit: '', icon: '🌫️', limit: 'US EPA Standard', good: 50 },
+    { name: 'PM2.5', val: parsed?.pm25 ?? cur?.pm2_5?.toFixed(1), unit: 'µg/m³', icon: '💨', limit: 'Safe: ≤60 µg/m³', good: 60 },
+    { name: 'PM10', val: parsed?.pm10 ?? cur?.pm10?.toFixed(1), unit: 'µg/m³', icon: '🔵', limit: 'Safe: ≤100 µg/m³', good: 100 },
+    { name: 'NO₂', val: parsed?.no2 ?? cur?.nitrogen_dioxide?.toFixed(1), unit: 'µg/m³', icon: '🔬', limit: 'Safe: ≤80 µg/m³', good: 80 },
+    { name: 'SO₂', val: parsed?.so2 ?? cur?.sulphur_dioxide?.toFixed(1), unit: 'µg/m³', icon: '⚗️', limit: 'Safe: ≤80 µg/m³', good: 80 },
+    { name: 'O₃ (Ozone)', val: parsed?.o3 ?? cur?.ozone?.toFixed(1), unit: 'µg/m³', icon: '🌀', limit: 'Safe: ≤100 µg/m³', good: 100 },
+    { name: 'CO', val: parsed?.co ?? (cur?.carbon_monoxide ? (cur.carbon_monoxide/1000).toFixed(2) : null), unit: parsed?.co ? 'ppm' : 'mg/m³', icon: '💀', limit: 'Safe: ≤4 ppm', good: 4 },
+    { name: 'Temperature', val: parsed?.temperature ?? aqDetail?.current?.temperature_2m?.toFixed(1), unit: '°C', icon: '🌡️', limit: '', good: null },
+    { name: 'Humidity', val: parsed?.humidity ?? aqDetail?.current?.relative_humidity_2m, unit: '%', icon: '💧', limit: 'Ideal: 40–60%', good: 60 },
+    { name: 'Wind Speed', val: parsed?.wind, unit: 'm/s', icon: '🌬️', limit: '', good: null },
+  ].filter(m => m.val != null);
+
+  if (!metrics.length) { grid.innerHTML = '<p class="text-muted" style="grid-column:1/-1;text-align:center;padding:40px">Could not load detailed readings for your location.</p>'; return; }
+
+  grid.innerHTML = metrics.map(m => {
+    const v = parseFloat(m.val);
+    const pct = m.good ? Math.min(100, (v / (m.good * 1.5)) * 100) : null;
+    const isHigh = m.good && v > m.good;
+    const color = isHigh ? 'var(--danger)' : m.good ? 'var(--success)' : 'var(--primary)';
+    return `<div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center">
+      <div style="font-size:1.6rem;margin-bottom:6px">${m.icon}</div>
+      <div style="font-size:1.3rem;font-weight:800;color:${color}">${v.toFixed(1)}</div>
+      <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px">${m.unit}</div>
+      <div style="font-size:0.78rem;font-weight:600">${m.name}</div>
+      ${pct !== null ? `<div style="height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${color};transition:width 1s ease"></div></div>` : ''}
+      ${m.limit ? `<div style="font-size:0.65rem;color:var(--text-muted);margin-top:4px">${m.limit}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ─── Global City AQI ────────────────────────────────────────────────────────
+async function loadCityData() {
+  allCityData = [];
+  const grid = document.getElementById('cities-grid');
+
+  // Fetch in batches of 5
+  const batch = 5;
+  for (let i = 0; i < GLOBAL_CITIES.length; i += batch) {
+    const chunk = GLOBAL_CITIES.slice(i, i + batch);
+    await Promise.all(chunk.map(async (c) => {
+      const data = await WAQI.getFeedByGeo(c.lat, c.lng);
+      const parsed = WAQI.parseData(data);
+      allCityData.push({ ...c, aqi: parsed?.aqi ?? data?.aqi, station: parsed?.station, level: WAQI.aqiLevel(parsed?.aqi ?? data?.aqi) });
+    }));
+    renderCityGrid();
+  }
+  document.getElementById('global-last-update').textContent = 'Live data · Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderCityGrid(data = null) {
+  const list = data || getFilteredCities();
+  const grid = document.getElementById('cities-grid');
+  if (!list.length) { grid.innerHTML = '<p class="text-muted text-center" style="grid-column:1/-1;padding:40px">No cities found</p>'; return; }
+  grid.innerHTML = list.map(c => {
+    const lvl = c.level || WAQI.aqiLevel(c.aqi);
+    const aqi = c.aqi ?? '—';
+    return `<div class="city-card" onclick="flyToCity(${c.lat},${c.lng})" style="border-top:3px solid ${lvl.color}">
+      <div class="city-aqi-num" style="color:${lvl.color}">${aqi}</div>
+      <div class="city-name-lbl">${c.city}</div>
+      <div class="city-country">${c.country} ${lvl.emoji}</div>
+      <div style="font-size:0.68rem;margin-top:6px;padding:2px 8px;border-radius:10px;background:${lvl.bg};color:${lvl.color};font-weight:700;display:inline-block">${lvl.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function getFilteredCities() {
+  return allCityData.filter(c => {
+    if (activeRegion === 'all') return true;
+    if (activeRegion === 'india') return c.country === 'IN';
+    return REGION_MAP[activeRegion]?.includes(c.country);
+  });
+}
+
+function filterRegion(region, el) {
+  activeRegion = region;
+  document.querySelectorAll('.region-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderCityGrid();
+}
+
+function filterCities(q) {
+  if (!q) { renderCityGrid(); return; }
+  const filtered = allCityData.filter(c => c.city.toLowerCase().includes(q.toLowerCase()) || c.country.toLowerCase().includes(q.toLowerCase()));
+  renderCityGrid(filtered);
+}
+
+function flyToCity(lat, lng) {
+  map.setView([lat, lng], 10);
+  document.getElementById('weather-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ─── Health Guide ────────────────────────────────────────────────────────────
+function renderHealthGuide() {
+  const levels = [
+    { range: '0–50', label: 'Good', color: '#2E7D32', emoji: '🌿', advice: 'Air quality is satisfactory. Go outside and enjoy the fresh air!' },
+    { range: '51–100', label: 'Moderate', color: '#F9A825', emoji: '😐', advice: 'Acceptable air quality. Very sensitive groups may experience mild discomfort.' },
+    { range: '101–150', label: 'Unhealthy (SG)', color: '#EF6C00', emoji: '😷', advice: 'Sensitive groups (children, elderly, asthma patients) should limit outdoor time.' },
+    { range: '151–200', label: 'Unhealthy', color: '#C62828', emoji: '😨', advice: 'Everyone may experience health effects. Reduce prolonged outdoor activities.' },
+    { range: '201–300', label: 'Very Unhealthy', color: '#6A1B9A', emoji: '🚨', advice: 'Health alert. Everyone should avoid outdoor exertion. Wear N95 masks if outside.' },
+    { range: '300+', label: 'Hazardous', color: '#880E4F', emoji: '☠️', advice: 'Emergency conditions. Stay indoors with air purifier. Avoid all outdoor activity.' },
+  ];
+  document.getElementById('health-guide').innerHTML = levels.map(l => `
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;border-left:4px solid ${l.color}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:1.3rem">${l.emoji}</span>
+        <div>
+          <strong style="color:${l.color}">${l.label}</strong>
+          <span style="font-size:0.75rem;color:var(--text-muted);margin-left:6px">AQI: ${l.range}</span>
+        </div>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.6;margin:0">${l.advice}</p>
+    </div>`).join('');
+}
+
+// ─── Public Alerts ───────────────────────────────────────────────────────────
+async function loadPublicAlerts() {
+  const res = await API.get('/alerts/alerts.php', { limit: 4 });
+  const alerts = res.ok ? res.data.data : [];
+  const typeIcons = { air:'💨', water:'💧', noise:'🔊', compliance:'🏭', system:'⚙️' };
+  const el = document.getElementById('public-alerts');
+  el.innerHTML = alerts.length ? alerts.slice(0,4).map(a=>`
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--bg-card);border-radius:14px;border-left:3px solid ${a.severity==='critical'?'var(--danger)':a.severity==='high'?'var(--warning)':'var(--primary)'};margin-bottom:10px">
+      <span style="font-size:1.4rem">${typeIcons[a.type]||'⚠️'}</span>
+      <div style="flex:1"><strong style="font-size:0.88rem">${a.title}</strong>
+        <p style="font-size:0.8rem;color:var(--text-secondary);margin:4px 0">${a.message}</p>
+        <div style="font-size:0.72rem;color:var(--text-muted)">${Format.datetime(a.created_at)}</div>
+      </div>
+      ${Format.severityBadge(a.severity)}
+    </div>`).join('') : '<p class="text-muted text-center" style="padding:30px">No active public alerts</p>';
+}
+
+// ─── Boot ────────────────────────────────────────────────────────────────────
+renderHealthGuide();
+loadLocationData();
+loadPublicAlerts();
+</script>
+</body>
+</html>

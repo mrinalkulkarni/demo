@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – PrithviNet</title>
+  <meta name="description" content="Login to PrithviNet Environmental Monitoring Platform"/>
+  <link rel="stylesheet" href="/PRITHVINET/assets/css/custom.css"/>
+  <style>
+    body { background: linear-gradient(135deg, #0D1B2A 0%, #071526 50%, #0D2137 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-container { width: 100%; max-width: 440px; }
+    .auth-logo { text-align: center; margin-bottom: 32px; }
+    .auth-logo .logo-icon { width: 60px; height: 60px; border-radius: 16px; background: linear-gradient(135deg, #00897B, #4DB6AC); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 14px; }
+    .auth-logo h1 { font-size: 1.6rem; color: #fff; margin-bottom: 6px; }
+    .auth-logo p { font-size: 0.85rem; color: rgba(255,255,255,0.5); }
+    .auth-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 36px; backdrop-filter: blur(20px); }
+    .auth-card h2 { font-size: 1.3rem; color: #fff; margin-bottom: 6px; }
+    .auth-card .subtitle { font-size: 0.85rem; color: rgba(255,255,255,0.5); margin-bottom: 28px; }
+    .form-label { color: rgba(255,255,255,0.65); }
+    .form-control { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: #fff; }
+    .form-control:focus { background: rgba(255,255,255,0.1); border-color: #00897B; }
+    .form-control::placeholder { color: rgba(255,255,255,0.3); }
+    .demo-accounts { margin-top: 20px; background: rgba(0,137,123,0.1); border: 1px solid rgba(0,137,123,0.2); border-radius: 12px; padding: 16px; }
+    .demo-accounts h4 { font-size: 0.8rem; color: #4DB6AC; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .demo-cred { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background 0.2s; }
+    .demo-cred:hover { background: rgba(0,137,123,0.15); }
+    .demo-cred span { font-size: 0.78rem; color: rgba(255,255,255,0.6); }
+    .demo-cred strong { font-size: 0.78rem; color: #4DB6AC; }
+    .auth-footer { text-align: center; margin-top: 20px; font-size: 0.85rem; color: rgba(255,255,255,0.4); }
+    .auth-footer a { color: #4DB6AC; }
+    #btn-login { width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <div class="logo-icon">🌿</div>
+      <h1>PrithviNet</h1>
+      <p>Environmental Monitoring Platform</p>
+    </div>
+    <div class="auth-card">
+      <h2>Welcome back 👋</h2>
+      <p class="subtitle">Sign in to your account to access the dashboard</p>
+      
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input class="form-control" type="email" id="email" placeholder="you@example.com" required autocomplete="email"/>
+          <div class="form-error" id="email-error">Please enter a valid email address.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" placeholder="••••••••" required autocomplete="current-password"/>
+          <div class="form-error" id="password-error">Password must be at least 6 characters.</div>
+        </div>
+        <div id="login-error" class="form-error" style="margin-bottom:14px;font-size:0.85rem;text-align:center"></div>
+        <button class="btn btn-primary btn-lg" type="submit" id="btn-login">
+          <span id="btn-text">Sign In</span>
+          <div class="spinner spinner-sm" id="btn-spinner" style="display:none"></div>
+        </button>
+      </form>
+
+      <div class="demo-accounts">
+        <h4>🔑 Demo Credentials</h4>
+        <div class="demo-cred" onclick="fillDemo('admin@prithvinet.gov.in')">
+          <span>👑 Super Admin</span><strong>admin@prithvinet.gov.in</strong>
+        </div>
+        <div class="demo-cred" onclick="fillDemo('rajesh@prithvinet.gov.in')">
+          <span>🏛️ Regional Officer</span><strong>rajesh@prithvinet.gov.in</strong>
+        </div>
+        <div class="demo-cred" onclick="fillDemo('priya@prithvinet.gov.in')">
+          <span>🔬 Monitoring Team</span><strong>priya@prithvinet.gov.in</strong>
+        </div>
+        <div class="demo-cred" onclick="fillDemo('anand@industry.com')">
+          <span>🏭 Industry User</span><strong>anand@industry.com</strong>
+        </div>
+        <div class="demo-cred" onclick="fillDemo('citizen@gmail.com')">
+          <span>🌱 Citizen</span><strong>citizen@gmail.com</strong>
+        </div>
+        <div style="margin-top:8px;font-size:0.72rem;color:rgba(255,255,255,0.3)">Password for all: <strong style="color:#4DB6AC">password123</strong></div>
+      </div>
+    </div>
+    <div class="auth-footer">
+      Don't have an account? <a href="/PRITHVINET/signup.html">Create one</a>
+    </div>
+  </div>
+
+  <script src="/PRITHVINET/assets/js/app.js"></script>
+  <script>
+    Theme.init();
+    Toast.init();
+    
+    // If already logged in, redirect to dashboard
+    if (Auth.isLoggedIn()) window.location.href = '/PRITHVINET/dashboard.html';
+
+    function fillDemo(email) {
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = 'password123';
+    }
+
+    // Demo account map – used for local fallback when server is unavailable
+    const DEMO_USERS = {
+      'admin@prithvinet.gov.in':    { id:1, name:'Admin User',      role:'super_admin',       region:'National' },
+      'rajesh@prithvinet.gov.in':   { id:2, name:'Rajesh Kumar',    role:'regional_officer',  region:'North India' },
+      'priya@prithvinet.gov.in':    { id:3, name:'Priya Sharma',    role:'monitoring_team',   region:'West India' },
+      'anand@industry.com':         { id:4, name:'Anand Patel',     role:'industry_user',     region:'Gujarat' },
+      'citizen@gmail.com':          { id:5, name:'Citizen User',    role:'citizen',           region:'Karnataka' },
+    };
+
+    function demoLogin(email) {
+      const user = DEMO_USERS[email];
+      if (!user) return false;
+      const token = btoa(user.id + ':demo:' + Date.now());
+      Auth.setSession(token, user);
+      Toast.success(`Welcome, ${user.name}! (Demo mode – server offline)`);
+      setTimeout(() => {
+        if (user.role === 'citizen') window.location.href = '/PRITHVINET/citizen.html';
+        else window.location.href = '/PRITHVINET/dashboard.html';
+      }, 600);
+      return true;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      let valid = true;
+
+      if (!email || !/\S+@\S+\.\S+/.test(email)) {
+        document.getElementById('email-error').classList.add('visible'); valid = false;
+      } else { document.getElementById('email-error').classList.remove('visible'); }
+
+      if (!password || password.length < 6) {
+        document.getElementById('password-error').classList.add('visible'); valid = false;
+      } else { document.getElementById('password-error').classList.remove('visible'); }
+
+      if (!valid) return;
+
+      const btn = document.getElementById('btn-login');
+      const btnText = document.getElementById('btn-text');
+      const spinner = document.getElementById('btn-spinner');
+      btn.disabled = true; btnText.textContent = 'Signing in...'; spinner.style.display = 'inline-block';
+
+      const res = await API.post('/auth/login.php', { email, password });
+
+      btn.disabled = false; btnText.textContent = 'Sign In'; spinner.style.display = 'none';
+
+      if (res.ok && res.data.success) {
+        // ✅ Normal server login
+        Auth.setSession(res.data.token, res.data.user);
+        Toast.success(`Welcome back, ${res.data.user.name}!`);
+        setTimeout(() => {
+          const role = res.data.user.role;
+          if (role === 'citizen') window.location.href = '/PRITHVINET/citizen.html';
+          else window.location.href = '/PRITHVINET/dashboard.html';
+        }, 500);
+      } else if (res.status === 0 || res.data?.code === 'DB_UNAVAILABLE') {
+        // ⚡ Server / DB unreachable → try local demo fallback
+        if (password === 'password123' && demoLogin(email)) return;
+        const errEl = document.getElementById('login-error');
+        errEl.innerHTML = '🔌 Server is currently offline. Use a demo account with password <strong>password123</strong> to continue.';
+        errEl.classList.add('visible');
+      } else {
+        // ❌ Wrong credentials or other error
+        const errEl = document.getElementById('login-error');
+        errEl.textContent = res.data?.error || 'Invalid email or password. Please try again.';
+        errEl.classList.add('visible');
+      }
+    });
+  </script>
+</body>
+</html>
